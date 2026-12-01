@@ -1,10 +1,16 @@
-QT += core gui
+QT += core gui sql
 
 greaterThan(QT_MAJOR_VERSION, 4): QT += widgets
 
 CONFIG += c++11
 
-INCLUDEPATH += $$PWD/model $$PWD/controller $$PWD/view
+INCLUDEPATH += $$PWD/model $$PWD/controller $$PWD/view $$PWD/database
+
+# sqlite schema, default data and the classes that create, load and save the database
+SOURCES += $$files($$PWD/database/*.cpp)
+HEADERS += $$files($$PWD/database/*.h)
+RESOURCES += database/database.qrc
+DISTFILES += database/schema.sql database/seed.sql
 
 SOURCES += \
     main.cpp \

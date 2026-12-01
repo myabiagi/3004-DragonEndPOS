@@ -67,7 +67,22 @@ KitchenCompletionStatus OrderQueue::completeFrontOrder(int orderNumber) {
 
   std::shared_ptr<Customer> customer = order->getCustomer();
 
-  if (customer == nullptr || !order->complete()) {
+  // the queue holds only in-progress orders, so complete() succeeds once
+  // the order is paid; check that before saving anything
+  if (customer == nullptr || !order->isPaid()) {
+    return KitchenCompletionStatus::Failed;
+  }
+
+  // save the completion and the credited points before changing the model
+  DataStore* dataStore = repository.getDataStore();
+  int pointsAfterCompletion = customer->getLoyaltyPoints() +
+                              std::max(0, order->getLoyaltyPointsEarned());
+
+  if (dataStore != nullptr && !dataStore->saveCompletedOrder(*order, pointsAfterCompletion)) {
+    return KitchenCompletionStatus::Failed;
+  }
+
+  if (!order->complete()) {
     return KitchenCompletionStatus::Failed;
   }
 

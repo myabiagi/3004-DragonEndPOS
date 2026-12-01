@@ -6,6 +6,12 @@ OrderItem::OrderItem(const std::shared_ptr<MenuItem>& menuItem, int quantity)
     unitPriceCents(menuItem != nullptr ? menuItem->getPriceCents() : 0) {
 }
 
+OrderItem::OrderItem(const std::shared_ptr<MenuItem>& menuItem, int quantity, int unitPriceCents)
+  : menuItem(menuItem),
+    quantity(quantity),
+    unitPriceCents(unitPriceCents) {
+}
+
 std::shared_ptr<MenuItem> OrderItem::getMenuItem() const { return menuItem; }
 
 int OrderItem::getQuantity() const { return quantity; }

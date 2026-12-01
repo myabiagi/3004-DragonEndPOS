@@ -40,6 +40,9 @@ public:
   ProfileUpdateResult updateHomeAddress(const QString& homeAddress);
 
 private:
+  // save the customer's contact details, if the app has a data store
+  bool saveContact(const Customer& customer);
+
   SessionController& sessionController;
   MenuCatalog& menuCatalog;
   OrderRepository& orderRepository;

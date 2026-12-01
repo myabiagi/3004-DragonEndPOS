@@ -3,8 +3,12 @@
 
 #include <algorithm>
 
-OrderRepository::OrderRepository() : nextOrderNumber(1) {
+OrderRepository::OrderRepository() : nextOrderNumber(1), dataStore(nullptr) {
 }
+
+void OrderRepository::setDataStore(DataStore* store) { dataStore = store; }
+
+DataStore* OrderRepository::getDataStore() const { return dataStore; }
 
 bool OrderRepository::addOrder(const std::shared_ptr<Order>& order) {
   if (order == nullptr || order->getOrderNumber() <= 0 ||
@@ -46,13 +50,23 @@ bool OrderRepository::addOnlineOrder(const std::shared_ptr<Order>& order) {
   std::shared_ptr<Customer> customer = order->getCustomer();
 
   // validate the order before changing customer balances
-  if (!Order::areItemsValid(order->getItems()) ||
+  if (order->getOrderNumber() <= 0 ||
+      !Order::areItemsValid(order->getItems()) ||
       order->getLoyaltyPointsUsed() < 0 ||
       order->getAccountCreditUsedCents() < 0 ||
       order->getLoyaltyPointsUsed() > customer->getLoyaltyPoints() ||
       order->getAccountCreditUsedCents() > customer->getAccountCreditCents() ||
       hasCurrentOrder(customer->getUsername()) ||
       findByOrderNumber(order->getOrderNumber()) != nullptr) {
+    return false;
+  }
+
+  // save the order and the balances it leaves before changing the model,
+  // so a failed save leaves the customer and the repository unchanged
+  if (dataStore != nullptr &&
+      !dataStore->saveNewOrder(*order,
+                               customer->getLoyaltyPoints() - order->getLoyaltyPointsUsed(),
+                               customer->getAccountCreditCents() - order->getAccountCreditUsedCents())) {
     return false;
   }
 

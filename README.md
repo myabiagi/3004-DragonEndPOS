@@ -37,6 +37,18 @@ Manager:
 Administrator:
 - `sage.ledgerkeep`
 
+## Database
+
+The schema is in `database/schema.sql` and the default data is in `database/seed.sql`. Both are compiled into the app as Qt resources and need the Qt SQLite driver (`QSQLITE`).
+
+On first launch, `DatabaseManager` creates `dragonend.db` in the application data folder. On Ubuntu this is `~/.local/share/DragonEndCafePOS/`, and on macOS it is `~/Library/Application Support/DragonEndCafePOS/`. The schema and default data are written in one transaction, and the schema version is recorded in `PRAGMA user_version`. Later launches use the existing file.
+
+At startup, `DatabaseLoader` reads the saved users, menu and orders into the model. `SqlDataStore` saves each change before the model applies it: placing an online order, completing an order in the kitchen, and editing a customer's email or home address. If a save fails, the model is left unchanged and the user sees an error.
+
+To reset the app to its default data, close it and delete `dragonend.db`. This is also the way to clear a completed order: D1 has no pickup step, so a customer with a completed order cannot place another until the file is reset.
+
+If the database cannot be opened (for example, the SQLite driver is missing), the app logs a warning and falls back to the in-memory data from `DefaultDataLoader`, and changes are not saved. Keep `seed.sql` and `DefaultDataLoader` in step.
+
 ## Deliverable 1 scope / not implemented
 
 The following full-project features are excluded from the Deliverable 1 prototype:
