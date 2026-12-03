@@ -17,6 +17,13 @@ struct OrderPlacementResult {
   std::shared_ptr<Order> order = nullptr;
 };
 
+// result of cancelling the customer's current online order
+struct OrderCancellationResult {
+  bool success = false;
+  QString message;
+  std::shared_ptr<Order> order = nullptr;
+};
+
 class OrderController {
 public:
   // use the existing session, order repository and pricing service
@@ -33,6 +40,9 @@ public:
   OrderPlacementResult placeOnlineOrder(const std::vector<OrderItem>& items,
                                         int requestedLoyaltyPoints,
                                         int requestedAccountCreditCents);
+
+  // cancel the active customer's current online order
+  OrderCancellationResult cancelCurrentOnlineOrder();
 
 private:
   // retrieve the active user as a customer

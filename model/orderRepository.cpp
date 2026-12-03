@@ -76,6 +76,43 @@ bool OrderRepository::addOnlineOrder(const std::shared_ptr<Order>& order) {
   return true;
 }
 
+bool OrderRepository::cancelCurrentOnlineOrder(const QString& customerUsername,
+                                               const QDateTime& cancelledAt) {
+  std::shared_ptr<Order> order = getCurrentOrder(customerUsername);
+
+  if (order == nullptr || order->getCustomer() == nullptr) {
+    return false;
+  }
+
+  // capture values that cancel() may clear before balances are updated
+  const bool reverseEarnedPoints = order->getStatus() == OrderStatus::Completed;
+  const int earnedPoints = order->getLoyaltyPointsEarned();
+  const int loyaltyPointsUsed = order->getLoyaltyPointsUsed();
+  const int accountCreditUsedCents = order->getAccountCreditUsedCents();
+  const int amountChargedCents = order->getAmountChargedCents();
+
+  if (!order->cancel(cancelledAt)) {
+    return false;
+  }
+
+  std::shared_ptr<Customer> customer = order->getCustomer();
+
+  // restore redeemed balances and refund the charged amount as account credit
+  customer->addLoyaltyPoints(loyaltyPointsUsed);
+  customer->addAccountCredit(accountCreditUsedCents);
+  customer->addAccountCredit(amountChargedCents);
+
+  // reverse points that were actually credited at completion
+  if (reverseEarnedPoints && earnedPoints > 0) {
+    if (!customer->deductLoyaltyPoints(earnedPoints)) {
+      // keep the cancelled state; clamp remaining points if balances are inconsistent
+      customer->deductLoyaltyPoints(customer->getLoyaltyPoints());
+    }
+  }
+
+  return true;
+}
+
 std::shared_ptr<Order> OrderRepository::findByOrderNumber(int orderNumber) const {
   for (const std::shared_ptr<Order>& order : orders) {
     if (order->getOrderNumber() == orderNumber) {

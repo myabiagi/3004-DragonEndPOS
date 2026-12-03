@@ -92,6 +92,46 @@ OrderPlacementResult OrderController::placeOnlineOrder(const std::vector<OrderIt
   return result;
 }
 
+OrderCancellationResult OrderController::cancelCurrentOnlineOrder() {
+  OrderCancellationResult result;
+  std::shared_ptr<Customer> customer = getCurrentCustomer();
+
+  if (customer == nullptr) {
+    result.message = "A customer must be logged in.";
+    return result;
+  }
+
+  std::shared_ptr<Order> order = orderRepository.getCurrentOrder(customer->getUsername());
+
+  if (order == nullptr) {
+    result.message = "There is no current order to cancel.";
+    return result;
+  }
+
+  if (order->getSource() != OrderSource::Online) {
+    result.message = "In-person orders cannot be cancelled.";
+    return result;
+  }
+
+  if (order->getStatus() != OrderStatus::InProgress &&
+      order->getStatus() != OrderStatus::Completed) {
+    result.message = "Only In Progress or Completed orders can be cancelled.";
+    return result;
+  }
+
+  const QDateTime cancelledAt = QDateTime::currentDateTime();
+
+  if (!orderRepository.cancelCurrentOnlineOrder(customer->getUsername(), cancelledAt)) {
+    result.message = "The order could not be cancelled.";
+    return result;
+  }
+
+  result.success = true;
+  result.message = "The order was cancelled successfully.";
+  result.order = order;
+  return result;
+}
+
 std::shared_ptr<Customer> OrderController::getCurrentCustomer() const {
   std::shared_ptr<User> currentUser = sessionController.getCurrentUser();
 
