@@ -1,10 +1,17 @@
-QT += core gui
+QT += core gui sql
 
 greaterThan(QT_MAJOR_VERSION, 4): QT += widgets
 
 CONFIG += c++11
 
 INCLUDEPATH += $$PWD/model $$PWD/controller $$PWD/view
+
+# the app reads and writes the pre-populated database in this project folder,
+# wherever the build runs from. a clean default copy is built into the program
+# and restores the file if it is deleted
+DEFINES += DRAGONEND_DATABASE_PATH=\\\"$$PWD/database/dragonend.db\\\"
+RESOURCES += database/database.qrc
+DISTFILES += database/schema.sql database/seed.sql database/build_default_db.sh
 
 SOURCES += \
     main.cpp \

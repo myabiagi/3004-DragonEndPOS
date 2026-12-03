@@ -6,49 +6,52 @@ PickupQueue::PickupQueue(OrderRepository& repository)
   : repository(repository) {
 }
 
-std::shared_ptr<Order> PickupQueue::front() const {
-  std::vector<std::shared_ptr<Order>> orders = getOrders();
+bool PickupQueue::enqueue(const std::shared_ptr<Order>& order) {
+  // only completed orders wait for pickup, each one once
+  if (order == nullptr || order->getStatus() != OrderStatus::Completed ||
+      findByOrderNumber(order->getOrderNumber()) != nullptr) {
+    return false;
+  }
 
+  orders.push_back(order);
+  return true;
+}
+
+bool PickupQueue::remove(int orderNumber) {
+  auto position = std::find_if(orders.begin(), orders.end(),
+                               [orderNumber](const std::shared_ptr<Order>& order) {
+                                 return order->getOrderNumber() == orderNumber;
+                               });
+
+  if (position == orders.end()) {
+    return false;
+  }
+
+  orders.erase(position);
+  return true;
+}
+
+std::shared_ptr<Order> PickupQueue::front() const {
   return orders.empty() ? nullptr : orders.front();
 }
 
 std::shared_ptr<Order> PickupQueue::findByOrderNumber(int orderNumber) const {
-  std::shared_ptr<Order> order = repository.findByOrderNumber(orderNumber);
-
-  // only completed orders belong in the pickup queue
-  if (order == nullptr || order->getStatus() != OrderStatus::Completed) {
-    return nullptr;
-  }
-
-  return order;
-}
-
-std::vector<std::shared_ptr<Order>> PickupQueue::getOrders() const {
-  std::vector<std::shared_ptr<Order>> readyOrders;
-
-  // collect orders that are ready for cashier pickup
-  for (const std::shared_ptr<Order>& order : repository.getAllOrders()) {
-    if (order->getStatus() == OrderStatus::Completed) {
-      readyOrders.push_back(order);
+  for (const std::shared_ptr<Order>& order : orders) {
+    if (order->getOrderNumber() == orderNumber) {
+      return order;
     }
   }
 
-  // present the oldest completed order first
-  std::sort(readyOrders.begin(), readyOrders.end(), [](const std::shared_ptr<Order>& a, const std::shared_ptr<Order>& b) 
-            {
-              if (a->getPlacedAt() == b->getPlacedAt()) {
-                return a->getOrderNumber() < b->getOrderNumber();
-              }
-
-              return a->getPlacedAt() < b->getPlacedAt();
-            });
-
-  return readyOrders;
+  return nullptr;
 }
 
-bool PickupQueue::isEmpty() const { return front() == nullptr; }
+const std::vector<std::shared_ptr<Order>>& PickupQueue::getOrders() const {
+  return orders;
+}
 
-std::size_t PickupQueue::size() const { return getOrders().size(); }
+bool PickupQueue::isEmpty() const { return orders.empty(); }
+
+std::size_t PickupQueue::size() const { return orders.size(); }
 
 PickupStatus PickupQueue::markPickedUp(int orderNumber, const QDateTime& pickedUpAt) {
   std::shared_ptr<Order> order = findByOrderNumber(orderNumber);
@@ -57,10 +60,20 @@ PickupStatus PickupQueue::markPickedUp(int orderNumber, const QDateTime& pickedU
     return PickupStatus::NotFound;
   }
 
-  if (!order->markPickedUp(pickedUpAt)) {
+  if (order->getStatus() != OrderStatus::Completed || !order->isPaid() ||
+      !pickedUpAt.isValid()) {
     return PickupStatus::Failed;
   }
 
-  // status change removes the order from this queue and places it in history
+  // save the pickup before changing the model
+  DataStore* dataStore = repository.getDataStore();
+
+  if (dataStore != nullptr && !dataStore->savePickedUpOrder(*order, pickedUpAt)) {
+    return PickupStatus::Failed;
+  }
+
+  order->markPickedUp(pickedUpAt);
+  remove(orderNumber);
+
   return PickupStatus::PickedUp;
 }

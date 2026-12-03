@@ -1,6 +1,6 @@
 #include "orderController.h"
 
-#include <QDateTime>
+#include "dateFormat.h"
 
 OrderController::OrderController(SessionController& sessionController,
                                  OrderRepository& orderRepository,
@@ -66,7 +66,7 @@ OrderPlacementResult OrderController::placeOnlineOrder(const std::vector<OrderIt
   std::shared_ptr<Order> order = std::make_shared<Order>(
     orderRepository.generateOrderNumber(),
     customer,
-    QDateTime::currentDateTime(),
+    DateFormat::currentMinute(),
     items,
     price.subtotalCents,
     price.taxCents,

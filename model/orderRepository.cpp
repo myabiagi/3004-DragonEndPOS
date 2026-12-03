@@ -1,9 +1,21 @@
 #include "orderRepository.h"
 #include "customer.h"
+#include "orderQueue.h"
+#include "pickupQueue.h"
 
 #include <algorithm>
 
-OrderRepository::OrderRepository() : nextOrderNumber(1) {
+OrderRepository::OrderRepository()
+  : nextOrderNumber(1), dataStore(nullptr), kitchenQueue(nullptr), pickupQueue(nullptr) {
+}
+
+void OrderRepository::setDataStore(DataStore* store) { dataStore = store; }
+
+DataStore* OrderRepository::getDataStore() const { return dataStore; }
+
+void OrderRepository::setQueues(OrderQueue* kitchenQueue, PickupQueue* pickupQueue) {
+  this->kitchenQueue = kitchenQueue;
+  this->pickupQueue = pickupQueue;
 }
 
 bool OrderRepository::addOrder(const std::shared_ptr<Order>& order) {
@@ -46,13 +58,23 @@ bool OrderRepository::addOnlineOrder(const std::shared_ptr<Order>& order) {
   std::shared_ptr<Customer> customer = order->getCustomer();
 
   // validate the order before changing customer balances
-  if (!Order::areItemsValid(order->getItems()) ||
+  if (order->getOrderNumber() <= 0 ||
+      !Order::areItemsValid(order->getItems()) ||
       order->getLoyaltyPointsUsed() < 0 ||
       order->getAccountCreditUsedCents() < 0 ||
       order->getLoyaltyPointsUsed() > customer->getLoyaltyPoints() ||
       order->getAccountCreditUsedCents() > customer->getAccountCreditCents() ||
       hasCurrentOrder(customer->getUsername()) ||
       findByOrderNumber(order->getOrderNumber()) != nullptr) {
+    return false;
+  }
+
+  // save the order, the balances it leaves and its kitchen queue entry before
+  // changing the model, so a failed save leaves everything unchanged
+  if (dataStore != nullptr &&
+      !dataStore->saveNewOrder(*order,
+                               customer->getLoyaltyPoints() - order->getLoyaltyPointsUsed(),
+                               customer->getAccountCreditCents() - order->getAccountCreditUsedCents())) {
     return false;
   }
 
@@ -73,6 +95,11 @@ bool OrderRepository::addOnlineOrder(const std::shared_ptr<Order>& order) {
     return false;
   }
 
+  // the kitchen prepares new orders in the order they were placed
+  if (kitchenQueue != nullptr) {
+    kitchenQueue->enqueue(order);
+  }
+
   return true;
 }
 
@@ -80,34 +107,53 @@ bool OrderRepository::cancelCurrentOnlineOrder(const QString& customerUsername,
                                                const QDateTime& cancelledAt) {
   std::shared_ptr<Order> order = getCurrentOrder(customerUsername);
 
-  if (order == nullptr || order->getCustomer() == nullptr) {
-    return false;
-  }
-
-  // capture values that cancel() may clear before balances are updated
-  const bool reverseEarnedPoints = order->getStatus() == OrderStatus::Completed;
-  const int earnedPoints = order->getLoyaltyPointsEarned();
-  const int loyaltyPointsUsed = order->getLoyaltyPointsUsed();
-  const int accountCreditUsedCents = order->getAccountCreditUsedCents();
-  const int amountChargedCents = order->getAmountChargedCents();
-
-  if (!order->cancel(cancelledAt)) {
+  if (order == nullptr || order->getCustomer() == nullptr ||
+      order->getSource() != OrderSource::Online || !cancelledAt.isValid()) {
     return false;
   }
 
   std::shared_ptr<Customer> customer = order->getCustomer();
 
-  // restore redeemed balances and refund the charged amount as account credit
-  customer->addLoyaltyPoints(loyaltyPointsUsed);
-  customer->addAccountCredit(accountCreditUsedCents);
-  customer->addAccountCredit(amountChargedCents);
+  // a completed order's earned points were already credited, so take them back;
+  // an in-progress order has not credited any yet
+  int pointsReversed = order->getStatus() == OrderStatus::Completed
+                         ? std::max(0, order->getLoyaltyPointsEarned())
+                         : 0;
 
-  // reverse points that were actually credited at completion
-  if (reverseEarnedPoints && earnedPoints > 0) {
-    if (!customer->deductLoyaltyPoints(earnedPoints)) {
-      // keep the cancelled state; clamp remaining points if balances are inconsistent
-      customer->deductLoyaltyPoints(customer->getLoyaltyPoints());
-    }
+  // the amount charged (including tax) comes back as account credit, along
+  // with the credit the order used
+  int creditRefunded = order->getAmountChargedCents() + order->getAccountCreditUsedCents();
+
+  int pointsAfter = customer->getLoyaltyPoints() + order->getLoyaltyPointsUsed() - pointsReversed;
+  int creditAfter = customer->getAccountCreditCents() + creditRefunded;
+
+  if (pointsAfter < 0) {
+    return false;
+  }
+
+  // save the cancellation, both balances and the queue change in one step
+  // before changing the model
+  if (dataStore != nullptr &&
+      !dataStore->saveCancelledOrder(*order, cancelledAt, creditRefunded, pointsReversed,
+                                     pointsAfter, creditAfter)) {
+    return false;
+  }
+
+  if (!order->cancel(cancelledAt, creditRefunded, pointsReversed)) {
+    return false;
+  }
+
+  customer->addLoyaltyPoints(order->getLoyaltyPointsUsed());
+  customer->deductLoyaltyPoints(pointsReversed);
+  customer->addAccountCredit(creditRefunded);
+
+  // the order leaves whichever queue was holding it
+  if (kitchenQueue != nullptr) {
+    kitchenQueue->remove(order->getOrderNumber());
+  }
+
+  if (pickupQueue != nullptr) {
+    pickupQueue->remove(order->getOrderNumber());
   }
 
   return true;

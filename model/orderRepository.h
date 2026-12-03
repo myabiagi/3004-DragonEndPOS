@@ -1,6 +1,7 @@
 #ifndef ORDERREPOSITORY_H
 #define ORDERREPOSITORY_H
 
+#include "dataStore.h"
 #include "order.h"
 
 #include <QDateTime>
@@ -8,17 +9,31 @@
 #include <memory>
 #include <vector>
 
+class OrderQueue;
+class PickupQueue;
+
 class OrderRepository {
 public:
   OrderRepository();
 
+  // save changes here before changing the model; without a data store the
+  // repository works in memory only
+  void setDataStore(DataStore* store);
+  DataStore* getDataStore() const;
+
+  // the kitchen and pickup queues that new and cancelled orders join or leave
+  void setQueues(OrderQueue* kitchenQueue, PickupQueue* pickupQueue);
+
   // store an order if its number and customer state are valid
   bool addOrder(const std::shared_ptr<Order>& order);
 
-  // store a new online order and apply its payment balances
+  // store a new online order, apply its payment balances and add it to the
+  // kitchen queue
   bool addOnlineOrder(const std::shared_ptr<Order>& order);
 
-  // cancel the customer's current online order and apply refunds
+  // cancel the customer's in-progress or completed online order: refund the
+  // amount charged and the credit used as account credit, restore the points
+  // used, take back earned points already credited and remove it from its queue
   bool cancelCurrentOnlineOrder(const QString& customerUsername,
                                 const QDateTime& cancelledAt);
 
@@ -41,6 +56,9 @@ public:
 private:
   std::vector<std::shared_ptr<Order>> orders;
   int nextOrderNumber;
+  DataStore* dataStore;
+  OrderQueue* kitchenQueue;
+  PickupQueue* pickupQueue;
 };
 
 #endif

@@ -1,5 +1,11 @@
 #include "menuCatalog.h"
 
+MenuCatalog::MenuCatalog()
+  : dataStore(nullptr) {
+}
+
+void MenuCatalog::setDataStore(DataStore* store) { dataStore = store; }
+
 bool MenuCatalog::addMenuItem(const std::shared_ptr<MenuItem>& item) {
   if (item == nullptr || findById(item->getId()) != nullptr) {
     return false;
@@ -23,7 +29,12 @@ std::shared_ptr<MenuItem> MenuCatalog::findById(int id) const {
 bool MenuCatalog::updatePrice(int menuItemId, int priceCents) {
   std::shared_ptr<MenuItem> item = findById(menuItemId);
 
-  if (item == nullptr) {
+  if (item == nullptr || priceCents <= 0) {
+    return false;
+  }
+
+  // save the new price before changing the model
+  if (dataStore != nullptr && !dataStore->saveMenuItemPrice(*item, priceCents)) {
     return false;
   }
 
