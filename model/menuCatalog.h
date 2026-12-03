@@ -14,6 +14,9 @@ public:
   // find a menu item by its unique id
   std::shared_ptr<MenuItem> findById(int id) const;
 
+  // update the price of an existing menu item
+  bool updatePrice(int menuItemId, int priceCents);
+
   // retrieve menu items belonging to a category
   std::vector<std::shared_ptr<MenuItem>> getItemsByCategory(MenuCategory category) const;
 

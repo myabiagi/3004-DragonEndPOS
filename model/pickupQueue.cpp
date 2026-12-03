@@ -34,8 +34,8 @@ std::vector<std::shared_ptr<Order>> PickupQueue::getOrders() const {
   }
 
   // present the oldest completed order first
-  std::sort(readyOrders.begin(), readyOrders.end(),
-            [](const std::shared_ptr<Order>& a, const std::shared_ptr<Order>& b) {
+  std::sort(readyOrders.begin(), readyOrders.end(), [](const std::shared_ptr<Order>& a, const std::shared_ptr<Order>& b) 
+            {
               if (a->getPlacedAt() == b->getPlacedAt()) {
                 return a->getOrderNumber() < b->getOrderNumber();
               }

@@ -20,6 +20,16 @@ std::shared_ptr<MenuItem> MenuCatalog::findById(int id) const {
   return nullptr;
 }
 
+bool MenuCatalog::updatePrice(int menuItemId, int priceCents) {
+  std::shared_ptr<MenuItem> item = findById(menuItemId);
+
+  if (item == nullptr) {
+    return false;
+  }
+
+  return item->setPriceCents(priceCents);
+}
+
 std::vector<std::shared_ptr<MenuItem>> MenuCatalog::getItemsByCategory(MenuCategory category) const {
   std::vector<std::shared_ptr<MenuItem>> matchingItems;
 
