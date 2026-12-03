@@ -42,6 +42,8 @@ public:
   QString getCustomerUsername() const;
   QDateTime getPlacedAt() const;
   QString getPlacedAtDisplayString() const;
+  QDateTime getCancelledAt() const;
+  QString getCancelledAtDisplayString() const;
 
   // access purchased items and payment information
   const std::vector<OrderItem>& getItems() const;
@@ -52,6 +54,8 @@ public:
   int getAccountCreditUsedCents() const;
   int getAmountChargedCents() const;
   int getLoyaltyPointsEarned() const;
+  // credit received on cancellation (amount charged returned as account credit)
+  int getAccountCreditReceivedCents() const;
   bool isPaid() const;
 
   // access order status and source
@@ -64,13 +68,19 @@ public:
 private:
   // allow only the order queue to request order completion
   friend class OrderQueue;
+  // allow only the repository to request online-order cancellation
+  friend class OrderRepository;
 
   // complete an in-progress order
   bool complete();
 
+  // cancel a paid online order that has not been picked up
+  bool cancel(const QDateTime& cancelledAt);
+
   int orderNumber;
   std::shared_ptr<Customer> customer;
   QDateTime placedAt;
+  QDateTime cancelledAt;
   std::vector<OrderItem> items;
 
   int subtotalCents;

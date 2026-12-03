@@ -3,6 +3,7 @@
 
 #include "order.h"
 
+#include <QDateTime>
 #include <QString>
 #include <memory>
 #include <vector>
@@ -16,6 +17,10 @@ public:
 
   // store a new online order and apply its payment balances
   bool addOnlineOrder(const std::shared_ptr<Order>& order);
+
+  // cancel the customer's current online order and apply refunds
+  bool cancelCurrentOnlineOrder(const QString& customerUsername,
+                                const QDateTime& cancelledAt);
 
   // find an order by its unique number
   std::shared_ptr<Order> findByOrderNumber(int orderNumber) const;
