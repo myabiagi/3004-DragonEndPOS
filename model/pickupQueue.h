@@ -3,6 +3,7 @@
 
 #include "orderRepository.h"
 
+#include <QDateTime>
 #include <cstddef>
 #include <memory>
 #include <vector>
@@ -27,6 +28,9 @@ public:
   // take an order out of the queue, for example when it is cancelled
   bool remove(int orderNumber);
 
+  // access the first completed order waiting for pickup
+  std::shared_ptr<Order> front() const;
+
   // find an order waiting for pickup
   std::shared_ptr<Order> findByOrderNumber(int orderNumber) const;
 
@@ -38,8 +42,8 @@ public:
   std::size_t size() const;
 
   // hand any waiting order to its customer, since customers collect their
-  // orders in any order
-  PickupStatus markPickedUp(int orderNumber);
+  // orders in any order, and record when it was collected
+  PickupStatus markPickedUp(int orderNumber, const QDateTime& pickedUpAt);
 
 private:
   OrderRepository& repository;

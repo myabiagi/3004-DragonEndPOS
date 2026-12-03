@@ -20,7 +20,7 @@ public:
 
   bool saveCompletedOrder(const Order& order, int customerLoyaltyPoints) override;
 
-  bool savePickedUpOrder(const Order& order) override;
+  bool savePickedUpOrder(const Order& order, const QDateTime& pickedUpAt) override;
 
   bool saveCancelledOrder(const Order& order,
                           const QDateTime& cancelledAt,
@@ -30,6 +30,8 @@ public:
                           int customerAccountCreditCents) override;
 
   bool saveCustomerContact(const Customer& customer) override;
+
+  bool saveMenuItemPrice(const MenuItem& item, int priceCents) override;
 
   // describe the most recent failure
   QString lastError() const;

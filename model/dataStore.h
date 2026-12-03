@@ -2,6 +2,7 @@
 #define DATASTORE_H
 
 class Customer;
+class MenuItem;
 class Order;
 class QDateTime;
 
@@ -22,8 +23,9 @@ public:
   // move it from the kitchen queue to the pickup queue
   virtual bool saveCompletedOrder(const Order& order, int customerLoyaltyPoints) = 0;
 
-  // mark a completed order picked up and remove it from the pickup queue
-  virtual bool savePickedUpOrder(const Order& order) = 0;
+  // mark a completed order picked up at the given time and remove it from the
+  // pickup queue
+  virtual bool savePickedUpOrder(const Order& order, const QDateTime& pickedUpAt) = 0;
 
   // mark an order cancelled with what was returned, save the customer's
   // balances afterwards and remove the order from any queue
@@ -36,6 +38,9 @@ public:
 
   // save the customer's email and home address
   virtual bool saveCustomerContact(const Customer& customer) = 0;
+
+  // save a new price for a menu item; past orders keep the price they paid
+  virtual bool saveMenuItemPrice(const MenuItem& item, int priceCents) = 0;
 };
 
 #endif

@@ -103,19 +103,16 @@ bool OrderRepository::addOnlineOrder(const std::shared_ptr<Order>& order) {
   return true;
 }
 
-CancellationStatus OrderRepository::cancelCurrentOrder(const QString& customerUsername,
-                                                       const QDateTime& cancelledAt) {
+bool OrderRepository::cancelCurrentOnlineOrder(const QString& customerUsername,
+                                               const QDateTime& cancelledAt) {
   std::shared_ptr<Order> order = getCurrentOrder(customerUsername);
 
-  if (order == nullptr) {
-    return CancellationStatus::NoCurrentOrder;
+  if (order == nullptr || order->getCustomer() == nullptr ||
+      order->getSource() != OrderSource::Online || !cancelledAt.isValid()) {
+    return false;
   }
 
   std::shared_ptr<Customer> customer = order->getCustomer();
-
-  if (customer == nullptr || !cancelledAt.isValid()) {
-    return CancellationStatus::Failed;
-  }
 
   // a completed order's earned points were already credited, so take them back;
   // an in-progress order has not credited any yet
@@ -131,7 +128,7 @@ CancellationStatus OrderRepository::cancelCurrentOrder(const QString& customerUs
   int creditAfter = customer->getAccountCreditCents() + creditRefunded;
 
   if (pointsAfter < 0) {
-    return CancellationStatus::Failed;
+    return false;
   }
 
   // save the cancellation, both balances and the queue change in one step
@@ -139,11 +136,11 @@ CancellationStatus OrderRepository::cancelCurrentOrder(const QString& customerUs
   if (dataStore != nullptr &&
       !dataStore->saveCancelledOrder(*order, cancelledAt, creditRefunded, pointsReversed,
                                      pointsAfter, creditAfter)) {
-    return CancellationStatus::Failed;
+    return false;
   }
 
   if (!order->cancel(cancelledAt, creditRefunded, pointsReversed)) {
-    return CancellationStatus::Failed;
+    return false;
   }
 
   customer->addLoyaltyPoints(order->getLoyaltyPointsUsed());
@@ -159,7 +156,7 @@ CancellationStatus OrderRepository::cancelCurrentOrder(const QString& customerUs
     pickupQueue->remove(order->getOrderNumber());
   }
 
-  return CancellationStatus::Cancelled;
+  return true;
 }
 
 std::shared_ptr<Order> OrderRepository::findByOrderNumber(int orderNumber) const {

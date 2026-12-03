@@ -15,17 +15,17 @@ struct CashierActionResult {
 
 class CashierController {
 public:
-  // use the application's pickup queue
+  // use the application's existing pickup queue
   explicit CashierController(PickupQueue& pickupQueue);
 
-  // retrieve completed orders waiting for pickup, oldest first
-  std::vector<std::shared_ptr<Order>> getPickupOrders() const;
+  // retrieve completed orders ready for pickup in fifo order
+  std::vector<std::shared_ptr<Order>> getReadyOrders() const;
 
-  // retrieve the details of an order waiting for pickup
+  // retrieve the details of any order waiting for pickup
   std::shared_ptr<Order> getOrderDetails(int orderNumber) const;
 
-  // hand an order to its customer
-  CashierActionResult markPickedUp(int orderNumber);
+  // mark a completed order as picked up
+  CashierActionResult markOrderPickedUp(int orderNumber);
 
 private:
   PickupQueue& pickupQueue;

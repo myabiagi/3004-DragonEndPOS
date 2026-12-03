@@ -67,6 +67,14 @@ public:
   int getCreditRefundedCents() const;
   int getPointsReversed() const;
 
+  // credit received on cancellation (amount charged returned as account credit)
+  int getAccountCreditReceivedCents() const;
+
+  // access when the customer collected the order; empty unless it was picked
+  // up through the cashier
+  QDateTime getPickedUpAt() const;
+  QString getPickedUpAtDisplayString() const;
+
   // validate purchased items
   static bool areItemsValid(const std::vector<OrderItem>& items);
 
@@ -81,14 +89,16 @@ private:
   bool complete();
 
   // mark a completed order as picked up (cashier)
-  bool pickUp();
+  bool markPickedUp(const QDateTime& pickedUpAt);
 
-  // cancel an in-progress or completed order and record what was returned
+  // cancel a paid online order that has not been picked up and record what was
+  // returned
   bool cancel(const QDateTime& cancelledAt, int creditRefundedCents, int pointsReversed);
 
-  // restore the cancellation details of a saved cancelled order
+  // restore the saved cancellation and pickup details of an order
   void setCancellationDetails(const QDateTime& cancelledAt, int creditRefundedCents,
                               int pointsReversed);
+  void setPickedUpAt(const QDateTime& pickedUpAt);
 
   int orderNumber;
   std::shared_ptr<Customer> customer;
@@ -110,6 +120,7 @@ private:
   QDateTime cancelledAt;
   int creditRefundedCents;
   int pointsReversed;
+  QDateTime pickedUpAt;
 };
 
 QString orderStatusToString(OrderStatus status);

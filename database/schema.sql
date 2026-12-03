@@ -1,4 +1,4 @@
--- dragonendpos sqlite schema, version 2
+-- dragonendpos sqlite schema, version 3
 --
 -- conventions
 --   money       integer cents, columns end in _cents
@@ -9,7 +9,7 @@
 -- create the pre-populated database files. foreign keys are off by default in
 -- sqlite, so DatabaseManager turns them on for every connection.
 
-PRAGMA user_version = 2;
+PRAGMA user_version = 3;
 
 -- attributes shared by every user; role is the value returned by getRole()
 CREATE TABLE users (
@@ -105,10 +105,14 @@ CREATE TABLE orders (
     '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]:[0-9][0-9]:[0-9][0-9]'),
   credit_refunded_cents      INTEGER NOT NULL DEFAULT 0 CHECK (credit_refunded_cents >= 0),
   points_reversed            INTEGER NOT NULL DEFAULT 0 CHECK (points_reversed >= 0),
+  -- set when the cashier marks the order picked up; empty for older history
+  picked_up_at               TEXT CHECK (picked_up_at GLOB
+    '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]:[0-9][0-9]:[0-9][0-9]'),
 
   CHECK (total_cents = subtotal_cents + tax_cents),
   CHECK (account_credit_used_cents + amount_charged_cents <= total_cents),
-  CHECK ((status = 'CANCELLED') = (cancelled_at IS NOT NULL))
+  CHECK ((status = 'CANCELLED') = (cancelled_at IS NOT NULL)),
+  CHECK (picked_up_at IS NULL OR status = 'PICKED_UP')
 );
 
 -- unit_price_cents is copied from the menu when the order is placed so later

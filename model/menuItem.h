@@ -24,6 +24,9 @@ public:
   MenuCategory getCategory() const;
   int getPriceCents() const;
 
+  // update the menu price; must be greater than zero
+  bool setPriceCents(int priceCents);
+
   // add and access the ingredients required to prepare this item
   void addIngredientRequirement(const IngredientRequirement& requirement);
   const std::vector<IngredientRequirement>& getIngredientRequirements() const;

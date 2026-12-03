@@ -31,6 +31,10 @@ bool PickupQueue::remove(int orderNumber) {
   return true;
 }
 
+std::shared_ptr<Order> PickupQueue::front() const {
+  return orders.empty() ? nullptr : orders.front();
+}
+
 std::shared_ptr<Order> PickupQueue::findByOrderNumber(int orderNumber) const {
   for (const std::shared_ptr<Order>& order : orders) {
     if (order->getOrderNumber() == orderNumber) {
@@ -49,25 +53,26 @@ bool PickupQueue::isEmpty() const { return orders.empty(); }
 
 std::size_t PickupQueue::size() const { return orders.size(); }
 
-PickupStatus PickupQueue::markPickedUp(int orderNumber) {
+PickupStatus PickupQueue::markPickedUp(int orderNumber, const QDateTime& pickedUpAt) {
   std::shared_ptr<Order> order = findByOrderNumber(orderNumber);
 
   if (order == nullptr) {
     return PickupStatus::NotFound;
   }
 
-  if (order->getStatus() != OrderStatus::Completed) {
+  if (order->getStatus() != OrderStatus::Completed || !order->isPaid() ||
+      !pickedUpAt.isValid()) {
     return PickupStatus::Failed;
   }
 
   // save the pickup before changing the model
   DataStore* dataStore = repository.getDataStore();
 
-  if (dataStore != nullptr && !dataStore->savePickedUpOrder(*order)) {
+  if (dataStore != nullptr && !dataStore->savePickedUpOrder(*order, pickedUpAt)) {
     return PickupStatus::Failed;
   }
 
-  order->pickUp();
+  order->markPickedUp(pickedUpAt);
   remove(orderNumber);
 
   return PickupStatus::PickedUp;

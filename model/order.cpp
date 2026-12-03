@@ -58,6 +58,16 @@ QString Order::getCancelledAtDisplayString() const {
 int Order::getCreditRefundedCents() const { return creditRefundedCents; }
 int Order::getPointsReversed() const { return pointsReversed; }
 
+int Order::getAccountCreditReceivedCents() const {
+  return status == OrderStatus::Cancelled ? amountChargedCents : 0;
+}
+
+QDateTime Order::getPickedUpAt() const { return pickedUpAt; }
+
+QString Order::getPickedUpAtDisplayString() const {
+  return pickedUpAt.isValid() ? DateFormat::dateTimeToText(pickedUpAt) : QString();
+}
+
 bool Order::areItemsValid(const std::vector<OrderItem>& items) {
   if (items.empty()) {
     return false;
@@ -73,7 +83,7 @@ bool Order::areItemsValid(const std::vector<OrderItem>& items) {
 }
 
 bool Order::complete() {
-  // d1 only permits in-progress orders to become completed
+  // only permits in-progress orders to become completed
   if (status != OrderStatus::InProgress || !paid) {
     return false;
   }
@@ -82,19 +92,21 @@ bool Order::complete() {
   return true;
 }
 
-bool Order::pickUp() {
-  // only a completed order can be collected
-  if (status != OrderStatus::Completed) {
+bool Order::markPickedUp(const QDateTime& pickedUpAt) {
+  // only completed orders may be picked up
+  if (status != OrderStatus::Completed || !paid || !pickedUpAt.isValid()) {
     return false;
   }
 
   status = OrderStatus::PickedUp;
+  this->pickedUpAt = pickedUpAt;
   return true;
 }
 
 bool Order::cancel(const QDateTime& cancelledAt, int creditRefundedCents, int pointsReversed) {
-  // terminal orders cannot be cancelled
-  if (!isCurrent() || !cancelledAt.isValid() || creditRefundedCents < 0 || pointsReversed < 0) {
+  // only paid online orders that are not yet picked up or cancelled
+  if (source != OrderSource::Online || !paid || !isCurrent() || !cancelledAt.isValid() ||
+      creditRefundedCents < 0 || pointsReversed < 0) {
     return false;
   }
 
@@ -108,6 +120,10 @@ void Order::setCancellationDetails(const QDateTime& cancelledAt, int creditRefun
   this->cancelledAt = cancelledAt;
   this->creditRefundedCents = creditRefundedCents;
   this->pointsReversed = pointsReversed;
+}
+
+void Order::setPickedUpAt(const QDateTime& pickedUpAt) {
+  this->pickedUpAt = pickedUpAt;
 }
 
 QString orderStatusToString(OrderStatus status) {

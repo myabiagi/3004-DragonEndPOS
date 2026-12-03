@@ -2,6 +2,7 @@
 
 #include "customer.h"
 #include "databaseFormats.h"
+#include "menuItem.h"
 #include "order.h"
 
 #include <QDebug>
@@ -120,7 +121,7 @@ bool SqlDataStore::saveCompletedOrder(const Order& order, int customerLoyaltyPoi
   return commit(db);
 }
 
-bool SqlDataStore::savePickedUpOrder(const Order& order) {
+bool SqlDataStore::savePickedUpOrder(const Order& order, const QDateTime& pickedUpAt) {
   QSqlDatabase db = database();
   const QString what = QStringLiteral("order %1").arg(order.getOrderNumber());
 
@@ -128,11 +129,11 @@ bool SqlDataStore::savePickedUpOrder(const Order& order) {
     return false;
   }
 
-  // only a completed order can be picked up, matching Order::pickUp()
+  // only a completed order can be picked up, matching Order::markPickedUp()
   if (!run(db,
-           QStringLiteral("UPDATE orders SET status = 'PICKED_UP' "
+           QStringLiteral("UPDATE orders SET status = 'PICKED_UP', picked_up_at = ? "
                           "WHERE order_number = ? AND status = 'COMPLETED'"),
-           {order.getOrderNumber()},
+           {DatabaseFormats::timestampToText(pickedUpAt), order.getOrderNumber()},
            RowsChanged::ExactlyOne, QStringLiteral("mark picked up: ") + what) ||
       !run(db, QStringLiteral("DELETE FROM pickup_queue WHERE order_number = ?"),
            {order.getOrderNumber()},
@@ -203,6 +204,27 @@ bool SqlDataStore::saveCustomerContact(const Customer& customer) {
   if (!query.exec() || query.numRowsAffected() != 1) {
     errorMessage = QStringLiteral("Could not save contact details for %1: %2")
                      .arg(customer.getUsername(), query.lastError().text());
+    qWarning() << errorMessage;
+    return false;
+  }
+
+  errorMessage.clear();
+  return true;
+}
+
+bool SqlDataStore::saveMenuItemPrice(const MenuItem& item, int priceCents) {
+  QSqlDatabase db = database();
+
+  // a single statement needs no explicit transaction
+  QSqlQuery query(db);
+
+  query.prepare(QStringLiteral("UPDATE menu_items SET price_cents = ? WHERE menu_item_id = ?"));
+  query.addBindValue(priceCents);
+  query.addBindValue(item.getId());
+
+  if (!query.exec() || query.numRowsAffected() != 1) {
+    errorMessage = QStringLiteral("Could not save the price of menu item %1: %2")
+                     .arg(item.getId()).arg(query.lastError().text());
     qWarning() << errorMessage;
     return false;
   }

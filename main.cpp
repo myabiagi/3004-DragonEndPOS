@@ -65,6 +65,7 @@ int main(int argc, char *argv[]) {
     // save every change to the database as soon as it happens
     SqlDataStore dataStore(database.getConnectionName());
     orders.setDataStore(&dataStore);
+    menu.setDataStore(&dataStore);
 
     qInfo() << "Using database" << database.database().databaseName();
 

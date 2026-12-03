@@ -225,7 +225,8 @@ bool DatabaseLoader::loadOrders(const QSqlDatabase& db, UserDirectory& users,
         "       o.loyalty_points_used, o.account_credit_used_cents, "
         "       o.amount_charged_cents, o.loyalty_points_earned, "
         "       o.status, o.source, "
-        "       o.cancelled_at, o.credit_refunded_cents, o.points_reversed "
+        "       o.cancelled_at, o.credit_refunded_cents, o.points_reversed, "
+        "       o.picked_up_at "
         "FROM orders o JOIN users u ON u.user_id = o.customer_user_id "
         "ORDER BY o.order_number"))) {
     errorMessage = QStringLiteral("Could not read orders: %1").arg(query.lastError().text());
@@ -268,6 +269,18 @@ bool DatabaseLoader::loadOrders(const QSqlDatabase& db, UserDirectory& users,
       }
 
       order->setCancellationDetails(cancelledAt, query.value(13).toInt(), query.value(14).toInt());
+    }
+
+    // orders picked up through the cashier record when; older history has none
+    if (!query.value(15).isNull()) {
+      QDateTime pickedUpAt = DatabaseFormats::timestampFromText(query.value(15).toString());
+
+      if (status != OrderStatus::PickedUp || !pickedUpAt.isValid()) {
+        errorMessage = QStringLiteral("Order %1 has an invalid pickup time.").arg(orderNumber);
+        return false;
+      }
+
+      order->setPickedUpAt(pickedUpAt);
     }
 
     // addOrder also moves the next order number past the saved ones

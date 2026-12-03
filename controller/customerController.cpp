@@ -1,7 +1,5 @@
 #include "customerController.h"
 
-#include "dateFormat.h"
-
 CustomerController::CustomerController(SessionController& sessionController,
                                        MenuCatalog& menuCatalog,
                                        OrderRepository& orderRepository)
@@ -114,35 +112,3 @@ ProfileUpdateResult CustomerController::updateHomeAddress(const QString& homeAdd
   return result;
 }
 
-OrderCancellationResult CustomerController::cancelCurrentOrder() {
-  OrderCancellationResult result;
-  std::shared_ptr<Customer> customer = getCurrentCustomer();
-
-  if (customer == nullptr) {
-    result.message = "A customer must be logged in.";
-    return result;
-  }
-
-  // keep the order so the view can report what was refunded
-  std::shared_ptr<Order> order = orderRepository.getCurrentOrder(customer->getUsername());
-
-  // the repository refunds the balances, records the cancellation and
-  // removes the order from its queue
-  switch (orderRepository.cancelCurrentOrder(customer->getUsername(), DateFormat::currentMinute())) {
-    case CancellationStatus::Cancelled:
-      result.success = true;
-      result.message = QStringLiteral("Order #%1 was cancelled.").arg(order->getOrderNumber());
-      result.order = order;
-      break;
-
-    case CancellationStatus::NoCurrentOrder:
-      result.message = "You have no order that can be cancelled.";
-      break;
-
-    case CancellationStatus::Failed:
-      result.message = "The order could not be cancelled. Please try again.";
-      break;
-  }
-
-  return result;
-}

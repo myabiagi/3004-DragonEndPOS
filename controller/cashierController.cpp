@@ -1,10 +1,12 @@
 #include "cashierController.h"
 
+#include <QDateTime>
+
 CashierController::CashierController(PickupQueue& pickupQueue)
   : pickupQueue(pickupQueue) {
 }
 
-std::vector<std::shared_ptr<Order>> CashierController::getPickupOrders() const {
+std::vector<std::shared_ptr<Order>> CashierController::getReadyOrders() const {
   return pickupQueue.getOrders();
 }
 
@@ -12,22 +14,23 @@ std::shared_ptr<Order> CashierController::getOrderDetails(int orderNumber) const
   return pickupQueue.findByOrderNumber(orderNumber);
 }
 
-CashierActionResult CashierController::markPickedUp(int orderNumber) {
+CashierActionResult CashierController::markOrderPickedUp(int orderNumber) {
   CashierActionResult result;
 
-  // the model saves the pickup and removes the order from the queue
-  switch (pickupQueue.markPickedUp(orderNumber)) {
+  PickupStatus status = pickupQueue.markPickedUp(orderNumber, QDateTime::currentDateTime());
+
+  switch (status) {
     case PickupStatus::PickedUp:
       result.success = true;
-      result.message = QStringLiteral("Order #%1 was picked up.").arg(orderNumber);
+      result.message = "The order was marked as picked up.";
       break;
 
     case PickupStatus::NotFound:
-      result.message = "The order is not waiting for pickup.";
+      result.message = "The order was not found in the pickup queue.";
       break;
 
     case PickupStatus::Failed:
-      result.message = "The order could not be marked as picked up. Please try again.";
+      result.message = "The order could not be marked as picked up.";
       break;
   }
 

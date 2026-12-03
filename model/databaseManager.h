@@ -7,7 +7,7 @@
 class DatabaseManager {
 public:
   // the schema version of the pre-populated database this build understands
-  static const int SchemaVersion = 2;
+  static const int SchemaVersion = 3;
 
   // each manager owns one named qt sql connection
   explicit DatabaseManager(const QString& connectionName = QStringLiteral("dragonend"));

@@ -12,13 +12,6 @@
 class OrderQueue;
 class PickupQueue;
 
-// possible results of a customer cancellation request
-enum class CancellationStatus {
-  Cancelled,
-  NoCurrentOrder,
-  Failed
-};
-
 class OrderRepository {
 public:
   OrderRepository();
@@ -38,11 +31,11 @@ public:
   // kitchen queue
   bool addOnlineOrder(const std::shared_ptr<Order>& order);
 
-  // cancel the customer's in-progress or completed order: refund the amount
-  // charged and the credit used as account credit, restore the points used,
-  // take back earned points already credited and remove it from its queue
-  CancellationStatus cancelCurrentOrder(const QString& customerUsername,
-                                        const QDateTime& cancelledAt);
+  // cancel the customer's in-progress or completed online order: refund the
+  // amount charged and the credit used as account credit, restore the points
+  // used, take back earned points already credited and remove it from its queue
+  bool cancelCurrentOnlineOrder(const QString& customerUsername,
+                                const QDateTime& cancelledAt);
 
   // find an order by its unique number
   std::shared_ptr<Order> findByOrderNumber(int orderNumber) const;
