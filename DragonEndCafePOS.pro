@@ -24,9 +24,7 @@ SOURCES += \
     view/dashboardView.cpp \
     view/kitchenWorkspace.cpp \
     view/kitchenQueueView.cpp \
-    view/orderDetailsView.cpp \
-    view/cashierWorkspace.cpp \
-    view/pickupQueueView.cpp
+    view/orderDetailsView.cpp
 
 SOURCES += $$files($$PWD/model/*.cpp)
 SOURCES += $$files($$PWD/controller/*.cpp)
@@ -42,9 +40,7 @@ HEADERS += \
     view/dashboardView.h \
     view/kitchenWorkspace.h \
     view/kitchenQueueView.h \
-    view/orderDetailsView.h \
-    view/cashierWorkspace.h \
-    view/pickupQueueView.h
+    view/orderDetailsView.h
 
 HEADERS += $$files($$PWD/model/*.h)
 HEADERS += $$files($$PWD/controller/*.h)
@@ -59,6 +55,4 @@ FORMS += \
     view/dashboardView.ui \
     view/kitchenWorkspace.ui \
     view/kitchenQueueView.ui \
-    view/orderDetailsView.ui \
-    view/cashierWorkspace.ui \
-    view/pickupQueueView.ui
+    view/orderDetailsView.ui

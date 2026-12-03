@@ -40,13 +40,9 @@ signals:
   void updateEmailRequested(const QString& email);
   void updateHomeAddressRequested(const QString& homeAddress);
 
-  // request cancellation of the current order, after the customer confirms
-  void cancelOrderRequested();
-
 private slots:
   void on_saveEmailButton_clicked();
   void on_saveAddressButton_clicked();
-  void on_cancelOrderButton_clicked();
 
 private:
   Ui::DashboardView* ui;
