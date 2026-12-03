@@ -1,5 +1,7 @@
 #include "cashierController.h"
 
+#include <QDateTime>
+
 CashierController::CashierController(PickupQueue& pickupQueue)
   : pickupQueue(pickupQueue) {
 }
@@ -10,4 +12,27 @@ std::vector<std::shared_ptr<Order>> CashierController::getReadyOrders() const {
 
 std::shared_ptr<Order> CashierController::getOrderDetails(int orderNumber) const {
   return pickupQueue.findByOrderNumber(orderNumber);
+}
+
+CashierActionResult CashierController::markOrderPickedUp(int orderNumber) {
+  CashierActionResult result;
+
+  PickupStatus status = pickupQueue.markPickedUp(orderNumber, QDateTime::currentDateTime());
+
+  switch (status) {
+    case PickupStatus::PickedUp:
+      result.success = true;
+      result.message = "The order was marked as picked up.";
+      break;
+
+    case PickupStatus::NotFound:
+      result.message = "The order was not found in the pickup queue.";
+      break;
+
+    case PickupStatus::Failed:
+      result.message = "The order could not be marked as picked up.";
+      break;
+  }
+
+  return result;
 }

@@ -3,9 +3,17 @@
 
 #include "orderRepository.h"
 
+#include <QDateTime>
 #include <cstddef>
 #include <memory>
 #include <vector>
+
+// possible results of a cashier pickup request
+enum class PickupStatus {
+  PickedUp,
+  NotFound,
+  Failed
+};
 
 class PickupQueue {
 public:
@@ -24,6 +32,9 @@ public:
   // access queue information
   bool isEmpty() const;
   std::size_t size() const;
+
+  // mark any completed order as picked up
+  PickupStatus markPickedUp(int orderNumber, const QDateTime& pickedUpAt);
 
 private:
   OrderRepository& repository;

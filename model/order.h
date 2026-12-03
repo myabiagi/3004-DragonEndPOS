@@ -10,6 +10,7 @@
 
 class Customer;
 class OrderQueue;
+class PickupQueue;
 
 // order states used by current and historical orders
 enum class OrderStatus {
@@ -44,6 +45,8 @@ public:
   QString getPlacedAtDisplayString() const;
   QDateTime getCancelledAt() const;
   QString getCancelledAtDisplayString() const;
+  QDateTime getPickedUpAt() const;
+  QString getPickedUpAtDisplayString() const;
 
   // access purchased items and payment information
   const std::vector<OrderItem>& getItems() const;
@@ -70,6 +73,8 @@ private:
   friend class OrderQueue;
   // allow only the repository to request online-order cancellation
   friend class OrderRepository;
+  // allow only the pickup queue to request pickup
+  friend class PickupQueue;
 
   // complete an in-progress order
   bool complete();
@@ -77,10 +82,14 @@ private:
   // cancel a paid online order that has not been picked up
   bool cancel(const QDateTime& cancelledAt);
 
+  // mark a completed order as picked up
+  bool markPickedUp(const QDateTime& pickedUpAt);
+
   int orderNumber;
   std::shared_ptr<Customer> customer;
   QDateTime placedAt;
   QDateTime cancelledAt;
+  QDateTime pickedUpAt;
   std::vector<OrderItem> items;
 
   int subtotalCents;

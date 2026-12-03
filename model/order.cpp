@@ -11,6 +11,7 @@ Order::Order(int orderNumber, const std::shared_ptr<Customer>& customer,
     customer(customer),
     placedAt(placedAt),
     cancelledAt(),
+    pickedUpAt(),
     items(items),
     subtotalCents(subtotalCents),
     taxCents(taxCents),
@@ -33,6 +34,10 @@ QString Order::getPlacedAtDisplayString() const { return placedAt.toString("yyyy
 QDateTime Order::getCancelledAt() const { return cancelledAt; }
 QString Order::getCancelledAtDisplayString() const {
   return cancelledAt.isValid() ? cancelledAt.toString("yyyy-MM-dd:HH:mm") : QString();
+}
+QDateTime Order::getPickedUpAt() const { return pickedUpAt; }
+QString Order::getPickedUpAtDisplayString() const {
+  return pickedUpAt.isValid() ? pickedUpAt.toString("yyyy-MM-dd:HH:mm") : QString();
 }
 const std::vector<OrderItem>& Order::getItems() const { return items; }
 int Order::getSubtotalCents() const { return subtotalCents; }
@@ -86,6 +91,17 @@ bool Order::cancel(const QDateTime& cancelledAt) {
   status = OrderStatus::Cancelled;
   this->cancelledAt = cancelledAt;
   loyaltyPointsEarned = 0;
+  return true;
+}
+
+bool Order::markPickedUp(const QDateTime& pickedUpAt) {
+  // only completed orders may be picked up
+  if (status != OrderStatus::Completed || !paid || !pickedUpAt.isValid()) {
+    return false;
+  }
+
+  status = OrderStatus::PickedUp;
+  this->pickedUpAt = pickedUpAt;
   return true;
 }
 

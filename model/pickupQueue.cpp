@@ -49,3 +49,18 @@ std::vector<std::shared_ptr<Order>> PickupQueue::getOrders() const {
 bool PickupQueue::isEmpty() const { return front() == nullptr; }
 
 std::size_t PickupQueue::size() const { return getOrders().size(); }
+
+PickupStatus PickupQueue::markPickedUp(int orderNumber, const QDateTime& pickedUpAt) {
+  std::shared_ptr<Order> order = findByOrderNumber(orderNumber);
+
+  if (order == nullptr) {
+    return PickupStatus::NotFound;
+  }
+
+  if (!order->markPickedUp(pickedUpAt)) {
+    return PickupStatus::Failed;
+  }
+
+  // status change removes the order from this queue and places it in history
+  return PickupStatus::PickedUp;
+}
