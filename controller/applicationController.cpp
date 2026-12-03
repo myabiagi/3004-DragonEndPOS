@@ -51,6 +51,7 @@ WorkspaceType ApplicationController::workspaceForRole(UserRole role) const {
     case UserRole::KitchenStaff:
         return WorkspaceType::Kitchen;
     case UserRole::Cashier:
+        return WorkspaceType::Cashier;
     case UserRole::Manager:
     case UserRole::Administrator:
         return WorkspaceType::Staff;

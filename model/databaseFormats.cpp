@@ -1,5 +1,7 @@
 #include "databaseFormats.h"
 
+#include "dateFormat.h"
+
 namespace DatabaseFormats {
 
 QString roleToText(UserRole role) {
@@ -83,14 +85,11 @@ bool sourceFromText(const QString& text, OrderSource& source) {
 }
 
 QString timestampToText(const QDateTime& dateTime) {
-  return dateTime.toUTC().toString(QStringLiteral("yyyy-MM-dd'T'HH:mm:ss.zzz'Z'"));
+  return DateFormat::dateTimeToText(dateTime);
 }
 
 QDateTime timestampFromText(const QString& text) {
-  // the trailing Z makes qt read the value as utc
-  QDateTime utc = QDateTime::fromString(text, Qt::ISODateWithMs);
-
-  return utc.isValid() ? utc.toLocalTime() : QDateTime();
+  return DateFormat::dateTimeFromText(text);
 }
 
 }

@@ -6,6 +6,7 @@
 #include "loginView.h"
 #include "customerWorkspace.h"
 #include "kitchenWorkspace.h"
+#include "cashierWorkspace.h"
 #include "staffWorkspace.h"
 #include "viewFormatting.h"
 
@@ -13,6 +14,7 @@ MainWindow::MainWindow(ApplicationController& applicationController,
                        CustomerController& customerController,
                        OrderController& orderController,
                        KitchenController& kitchenController,
+                       CashierController& cashierController,
                        QWidget* parent)
   : QMainWindow(parent),
     ui(new Ui::MainWindow),
@@ -20,6 +22,7 @@ MainWindow::MainWindow(ApplicationController& applicationController,
     loginView(nullptr),
     customerWorkspace(nullptr),
     kitchenWorkspace(nullptr),
+    cashierWorkspace(nullptr),
     staffWorkspace(nullptr) {
   ui->setupUi(this);
 
@@ -27,12 +30,14 @@ MainWindow::MainWindow(ApplicationController& applicationController,
   loginView = new LoginView(this);
   customerWorkspace = new CustomerWorkspace(customerController, orderController, this);
   kitchenWorkspace = new KitchenWorkspace(kitchenController, this);
+  cashierWorkspace = new CashierWorkspace(cashierController, this);
   staffWorkspace = new StaffWorkspace(this);
 
   // display only one screen at a time
   ui->stackedWidget->addWidget(loginView);
   ui->stackedWidget->addWidget(customerWorkspace);
   ui->stackedWidget->addWidget(kitchenWorkspace);
+  ui->stackedWidget->addWidget(cashierWorkspace);
   ui->stackedWidget->addWidget(staffWorkspace);
 
   // connect login and logout requests to the main window
@@ -43,6 +48,9 @@ MainWindow::MainWindow(ApplicationController& applicationController,
           this, &MainWindow::handleLogoutRequested);
 
   connect(kitchenWorkspace, &KitchenWorkspace::logoutRequested,
+          this, &MainWindow::handleLogoutRequested);
+
+  connect(cashierWorkspace, &CashierWorkspace::logoutRequested,
           this, &MainWindow::handleLogoutRequested);
 
   connect(staffWorkspace, &StaffWorkspace::logoutRequested,
@@ -59,7 +67,7 @@ MainWindow::~MainWindow() {
 void MainWindow::handleLoginRequested(const QString& nameOrUsername) {
   // the application controller identifies the user and selects their workspace
   if (!applicationController.loginAndSelectWorkspace(nameOrUsername)) {
-    loginView->showError(tr("No user was found with that name, username, or staff ID."));
+    loginView->showError(tr("No user was found with that name, username, loyalty number, or staff ID."));
     return;
   }
 
@@ -94,6 +102,11 @@ bool MainWindow::showWorkspaceForCurrentUser() {
       ui->stackedWidget->setCurrentWidget(kitchenWorkspace);
       break;
 
+    case WorkspaceType::Cashier:
+      cashierWorkspace->loadForUser(user->getName());
+      ui->stackedWidget->setCurrentWidget(cashierWorkspace);
+      break;
+
     case WorkspaceType::Staff:
       staffWorkspace->showUser(user->getName(), roleText);
       ui->stackedWidget->setCurrentWidget(staffWorkspace);
@@ -120,5 +133,6 @@ void MainWindow::clearAllScreens() {
   loginView->clear();
   customerWorkspace->clear();
   kitchenWorkspace->clear();
+  cashierWorkspace->clear();
   staffWorkspace->clear();
 }

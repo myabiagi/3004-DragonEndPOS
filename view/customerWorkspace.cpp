@@ -41,6 +41,8 @@ CustomerWorkspace::CustomerWorkspace(CustomerController& customerController,
       this, &CustomerWorkspace::handleEmailUpdate);
   connect(dashboardView, &DashboardView::updateHomeAddressRequested,
       this, &CustomerWorkspace::handleHomeAddressUpdate);
+  connect(dashboardView, &DashboardView::cancelOrderRequested,
+      this, &CustomerWorkspace::handleCancelOrder);
 }
 
 CustomerWorkspace::~CustomerWorkspace() {
@@ -164,6 +166,21 @@ void CustomerWorkspace::handleHomeAddressUpdate(const QString& homeAddress) {
   ProfileUpdateResult result = customerController.updateHomeAddress(homeAddress);
   refreshCustomerData();
   dashboardView->showProfileMessage(result.message, !result.success);
+}
+
+void CustomerWorkspace::handleCancelOrder() {
+  OrderCancellationResult result = customerController.cancelCurrentOrder();
+  refreshCustomerData();
+
+  QString message = result.message;
+
+  if (result.success && result.order != nullptr) {
+    message = tr("Order #%1 was cancelled. %2 was returned to your account credit.")
+                .arg(result.order->getOrderNumber())
+                .arg(ViewFormatting::money(result.order->getCreditRefundedCents()));
+  }
+
+  dashboardView->showProfileMessage(message, !result.success);
 }
 
 void CustomerWorkspace::updateCartTabTitle() {

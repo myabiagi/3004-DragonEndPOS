@@ -58,15 +58,37 @@ public:
   OrderStatus getStatus() const;
   OrderSource getSource() const;
 
+  // whether the customer can still cancel the order
+  bool isCurrent() const;
+
+  // access cancellation details; empty or zero unless the order was cancelled
+  QDateTime getCancelledAt() const;
+  QString getCancelledAtDisplayString() const;
+  int getCreditRefundedCents() const;
+  int getPointsReversed() const;
+
   // validate purchased items
   static bool areItemsValid(const std::vector<OrderItem>& items);
 
 private:
-  // allow only the order queue to request order completion
+  // only the class responsible for each status change may make it
   friend class OrderQueue;
+  friend class PickupQueue;
+  friend class OrderRepository;
+  friend class DatabaseLoader;
 
-  // complete an in-progress order
+  // complete an in-progress order (kitchen)
   bool complete();
+
+  // mark a completed order as picked up (cashier)
+  bool pickUp();
+
+  // cancel an in-progress or completed order and record what was returned
+  bool cancel(const QDateTime& cancelledAt, int creditRefundedCents, int pointsReversed);
+
+  // restore the cancellation details of a saved cancelled order
+  void setCancellationDetails(const QDateTime& cancelledAt, int creditRefundedCents,
+                              int pointsReversed);
 
   int orderNumber;
   std::shared_ptr<Customer> customer;
@@ -84,6 +106,10 @@ private:
   bool paid;
   OrderStatus status;
   OrderSource source;
+
+  QDateTime cancelledAt;
+  int creditRefundedCents;
+  int pointsReversed;
 };
 
 QString orderStatusToString(OrderStatus status);

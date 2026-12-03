@@ -6,6 +6,7 @@
 #include "viewFormatting.h"
 
 #include <QHeaderView>
+#include <QMessageBox>
 #include <QTableWidgetItem>
 
 namespace {
@@ -19,7 +20,8 @@ enum HistoryColumn {
   PointsUsedColumn,
   CreditUsedColumn,
   PointsEarnedColumn,
-  StatusColumn
+  StatusColumn,
+  CreditRefundedColumn
 };
 }
 
@@ -52,6 +54,9 @@ void DashboardView::showCustomer(const std::shared_ptr<Customer>& customer) {
 
 void DashboardView::showCurrentOrder(const std::shared_ptr<Order>& order) {
   using ViewFormatting::money;
+
+  // only an in-progress or completed order can be cancelled
+  ui->cancelOrderButton->setVisible(order != nullptr && order->isCurrent());
 
   if (order == nullptr) {
     ui->currentOrderLabel->setText(tr("You have no current order."));
@@ -121,8 +126,17 @@ void DashboardView::showOrderHistory(const std::vector<std::shared_ptr<Order>>& 
                  new QTableWidgetItem(money(order->getAccountCreditUsedCents())));
     ui->historyTable->setItem(row, PointsEarnedColumn,
                  new QTableWidgetItem(QString::number(order->getLoyaltyPointsEarned())));
-    ui->historyTable->setItem(row, StatusColumn,
-                 new QTableWidgetItem(orderStatusToString(order->getStatus())));
+    // a cancelled order shows when it was cancelled and the credit it returned
+    QString status = orderStatusToString(order->getStatus());
+    QString creditRefunded;
+
+    if (order->getStatus() == OrderStatus::Cancelled) {
+      status = tr("Cancelled %1").arg(order->getCancelledAtDisplayString());
+      creditRefunded = money(order->getCreditRefundedCents());
+    }
+
+    ui->historyTable->setItem(row, StatusColumn, new QTableWidgetItem(status));
+    ui->historyTable->setItem(row, CreditRefundedColumn, new QTableWidgetItem(creditRefunded));
   }
 }
 
@@ -142,6 +156,7 @@ void DashboardView::clear() {
   ui->creditBalanceValueLabel->clear();
   ui->profileMessageLabel->clear();
   ui->currentOrderLabel->clear();
+  ui->cancelOrderButton->setVisible(false);
   ui->historyTable->setRowCount(0);
 }
 
@@ -151,4 +166,19 @@ void DashboardView::on_saveEmailButton_clicked() {
 
 void DashboardView::on_saveAddressButton_clicked() {
   emit updateHomeAddressRequested(ui->addressLineEdit->text());
+}
+
+void DashboardView::on_cancelOrderButton_clicked() {
+  // cancelling refunds the order as account credit and cannot be undone
+  QMessageBox::StandardButton answer = QMessageBox::question(
+    this,
+    tr("Cancel Order"),
+    tr("Cancel your current order? The amount charged and any credit used will be "
+       "returned as account credit, and any points used will be restored."),
+    QMessageBox::Yes | QMessageBox::No,
+    QMessageBox::No);
+
+  if (answer == QMessageBox::Yes) {
+    emit cancelOrderRequested();
+  }
 }

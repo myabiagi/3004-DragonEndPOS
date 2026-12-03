@@ -17,6 +17,13 @@ struct ProfileUpdateResult {
   QString message;
 };
 
+// result returned after a cancellation request
+struct OrderCancellationResult {
+  bool success = false;
+  QString message;
+  std::shared_ptr<Order> order = nullptr;
+};
+
 class CustomerController {
 public:
   // use the existing session, menu and order storage
@@ -38,6 +45,9 @@ public:
   // request updates to the customer's editable information
   ProfileUpdateResult updateEmail(const QString& email);
   ProfileUpdateResult updateHomeAddress(const QString& homeAddress);
+
+  // cancel the customer's in-progress or completed order
+  OrderCancellationResult cancelCurrentOrder();
 
 private:
   // save the customer's contact details, if the app has a data store

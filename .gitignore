@@ -70,3 +70,6 @@ vcpkg_installed/
 # test output & cache
 Testing/
 .cache/
+
+# sqlite journal left behind if the program stops mid-transaction
+database/*.db-journal

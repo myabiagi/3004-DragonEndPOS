@@ -8,7 +8,9 @@
 #include "kitchenStaff.h"
 #include "manager.h"
 #include "menuCatalog.h"
+#include "orderQueue.h"
 #include "orderRepository.h"
+#include "pickupQueue.h"
 #include "userDirectory.h"
 
 #include <QHash>
@@ -18,18 +20,22 @@
 #include <memory>
 #include <vector>
 
-bool DatabaseLoader::load(const QSqlDatabase& db, UserDirectory& users,
-                          MenuCatalog& menu, OrderRepository& orders) {
+bool DatabaseLoader::load(const QSqlDatabase& db, UserDirectory& users, MenuCatalog& menu,
+                          OrderRepository& orders, OrderQueue& kitchenQueue,
+                          PickupQueue& pickupQueue) {
   errorMessage.clear();
 
   if (!users.getUsers().empty() || !menu.getAllItems().empty() ||
-      !orders.getAllOrders().empty()) {
+      !orders.getAllOrders().empty() || !kitchenQueue.isEmpty() || !pickupQueue.isEmpty()) {
     errorMessage = QStringLiteral("The model already contains data.");
     return false;
   }
 
-  // users and menu items must exist before the orders that refer to them
-  return loadUsers(db, users) && loadMenu(db, menu) && loadOrders(db, users, menu, orders);
+  // users and menu items must exist before the orders that refer to them, and
+  // orders before the queues that hold them
+  return loadUsers(db, users) && loadMenu(db, menu) &&
+         loadOrders(db, users, menu, orders) &&
+         loadQueues(db, orders, kitchenQueue, pickupQueue);
 }
 
 QString DatabaseLoader::lastError() const { return errorMessage; }
@@ -218,7 +224,8 @@ bool DatabaseLoader::loadOrders(const QSqlDatabase& db, UserDirectory& users,
         "       o.subtotal_cents, o.tax_cents, o.total_cents, "
         "       o.loyalty_points_used, o.account_credit_used_cents, "
         "       o.amount_charged_cents, o.loyalty_points_earned, "
-        "       o.status, o.source "
+        "       o.status, o.source, "
+        "       o.cancelled_at, o.credit_refunded_cents, o.points_reversed "
         "FROM orders o JOIN users u ON u.user_id = o.customer_user_id "
         "ORDER BY o.order_number"))) {
     errorMessage = QStringLiteral("Could not read orders: %1").arg(query.lastError().text());
@@ -251,9 +258,74 @@ bool DatabaseLoader::loadOrders(const QSqlDatabase& db, UserDirectory& users,
                                          query.value(9).toInt(),
                                          status, source);
 
+    // a cancelled order also records when it was cancelled and what was returned
+    if (status == OrderStatus::Cancelled) {
+      QDateTime cancelledAt = DatabaseFormats::timestampFromText(query.value(12).toString());
+
+      if (!cancelledAt.isValid()) {
+        errorMessage = QStringLiteral("Cancelled order %1 has no valid cancellation time.").arg(orderNumber);
+        return false;
+      }
+
+      order->setCancellationDetails(cancelledAt, query.value(13).toInt(), query.value(14).toInt());
+    }
+
     // addOrder also moves the next order number past the saved ones
     if (!orders.addOrder(order)) {
       errorMessage = QStringLiteral("Order %1 could not be added.").arg(orderNumber);
+      return false;
+    }
+  }
+
+  return true;
+}
+
+bool DatabaseLoader::loadQueues(const QSqlDatabase& db, OrderRepository& orders,
+                                OrderQueue& kitchenQueue, PickupQueue& pickupQueue) {
+  QSqlQuery query(db);
+
+  // kitchen queue first, then pickup queue, each in the order orders joined it
+  if (!query.exec(QStringLiteral("SELECT order_number FROM order_queue ORDER BY queue_position"))) {
+    errorMessage = QStringLiteral("Could not read the kitchen queue: %1").arg(query.lastError().text());
+    return false;
+  }
+
+  while (query.next()) {
+    int orderNumber = query.value(0).toInt();
+
+    // enqueue accepts only in-progress orders
+    if (!kitchenQueue.enqueue(orders.findByOrderNumber(orderNumber))) {
+      errorMessage = QStringLiteral("Order %1 cannot be in the kitchen queue.").arg(orderNumber);
+      return false;
+    }
+  }
+
+  if (!query.exec(QStringLiteral("SELECT order_number FROM pickup_queue ORDER BY queue_position"))) {
+    errorMessage = QStringLiteral("Could not read the pickup queue: %1").arg(query.lastError().text());
+    return false;
+  }
+
+  while (query.next()) {
+    int orderNumber = query.value(0).toInt();
+
+    // enqueue accepts only completed orders
+    if (!pickupQueue.enqueue(orders.findByOrderNumber(orderNumber))) {
+      errorMessage = QStringLiteral("Order %1 cannot be in the pickup queue.").arg(orderNumber);
+      return false;
+    }
+  }
+
+  // every current order must be waiting in its queue, or nobody could finish it
+  for (const std::shared_ptr<Order>& order : orders.getAllOrders()) {
+    bool missingFromKitchen = order->getStatus() == OrderStatus::InProgress &&
+                              kitchenQueue.findByOrderNumber(order->getOrderNumber()) == nullptr;
+    bool missingFromPickup = order->getStatus() == OrderStatus::Completed &&
+                             pickupQueue.findByOrderNumber(order->getOrderNumber()) == nullptr;
+
+    if (missingFromKitchen || missingFromPickup) {
+      errorMessage = QStringLiteral("Order %1 is %2 but not in its queue.")
+                       .arg(order->getOrderNumber())
+                       .arg(orderStatusToString(order->getStatus()));
       return false;
     }
   }

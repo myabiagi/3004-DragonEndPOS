@@ -1,4 +1,5 @@
 #include "userDirectory.h"
+#include "customer.h"
 #include "staff.h"
 
 const std::vector<std::shared_ptr<User>>& UserDirectory::getUsers() const {
@@ -44,12 +45,17 @@ std::shared_ptr<User> UserDirectory::findByNameUsernameOrId(const QString& input
     }
   }
 
-  // check staff ids for staff accounts
+  // then check ids: staff ids for staff, loyalty numbers for customers
   for (const std::shared_ptr<User>& user : users) {
     std::shared_ptr<Staff> staff = std::dynamic_pointer_cast<Staff>(user);
+    std::shared_ptr<Customer> customer = std::dynamic_pointer_cast<Customer>(user);
 
     if (staff != nullptr &&
         staff->getStaffId().trimmed().compare(searchText, Qt::CaseInsensitive) == 0) {
+      return user;
+    }
+
+    if (customer != nullptr && customer->getLoyaltyNumber().trimmed() == searchText) {
       return user;
     }
   }

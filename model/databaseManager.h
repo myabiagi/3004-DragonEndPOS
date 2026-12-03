@@ -3,12 +3,11 @@
 
 #include <QSqlDatabase>
 #include <QString>
-#include <QStringList>
 
 class DatabaseManager {
 public:
-  // the schema version this build creates and understands
-  static const int SchemaVersion = 1;
+  // the schema version of the pre-populated database this build understands
+  static const int SchemaVersion = 2;
 
   // each manager owns one named qt sql connection
   explicit DatabaseManager(const QString& connectionName = QStringLiteral("dragonend"));
@@ -19,12 +18,9 @@ public:
   DatabaseManager(const DatabaseManager&) = delete;
   DatabaseManager& operator=(const DatabaseManager&) = delete;
 
-  // open (or create) the sqlite file and turn on foreign key enforcement
+  // open the database file, first restoring the default database if the
+  // file does not exist. an existing file is never reset
   bool open(const QString& databasePath);
-
-  // create the schema and default data in a new database; an existing
-  // database at the current version is left unchanged
-  bool initialize();
 
   // access the open connection and its qt connection name
   QSqlDatabase database() const;
@@ -33,25 +29,18 @@ public:
   // describe the most recent failure
   QString lastError() const;
 
-  // the database file inside the application's data folder
+  // the database file in the project's database folder
   static QString defaultDatabasePath();
 
-  // split a sql script into statements, ignoring -- comments and
-  // semicolons inside quoted text
-  static QStringList splitStatements(const QString& script);
+  // the clean default database built into the program
+  static QString defaultDataResource();
 
 private:
-  // run every statement in a bundled sql resource file
-  bool executeScript(const QString& resourcePath);
-
-  // run one statement and record any error
-  bool execute(const QString& statement);
+  // copy the built-in default database to the given path
+  bool restoreDefaultDatabase(const QString& databasePath);
 
   // read pragma user_version, or -1 on failure
   int readSchemaVersion();
-
-  // count the tables that already exist, or -1 on failure
-  int countUserTables();
 
   QString connectionName;
   QString errorMessage;

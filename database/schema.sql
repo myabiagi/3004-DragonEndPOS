@@ -1,12 +1,15 @@
--- dragonendpos sqlite schema, version 1 (d1 baseline)
+-- dragonendpos sqlite schema, version 2
 --
 -- conventions
 --   money       integer cents, columns end in _cents
---   timestamps  iso-8601 utc text with milliseconds: YYYY-MM-DDTHH:MM:SS.SSSZ
+--   dates       text YYYY-MM-DD; date and time as text YYYY-MM-DD:HH:MM (local time)
 --   enums       upper snake case text checked against a fixed list
 --
--- foreign keys are off by default in sqlite. DatabaseManager turns them on
--- for every connection with PRAGMA foreign_keys = ON before running this file.
+-- this file is not run by the app. build_default_db.sh uses it with seed.sql to
+-- create the pre-populated database files. foreign keys are off by default in
+-- sqlite, so DatabaseManager turns them on for every connection.
+
+PRAGMA user_version = 2;
 
 -- attributes shared by every user; role is the value returned by getRole()
 CREATE TABLE users (
@@ -77,13 +80,16 @@ CREATE TABLE menu_item_ingredients (
 ) WITHOUT ROWID;
 
 -- money and points are a snapshot of PricingService at the time of the order;
--- autoincrement keeps order numbers from ever being reused
+-- autoincrement keeps order numbers from ever being reused.
+-- a cancelled order keeps its original payment figures and records what was
+-- returned: credit_refunded_cents (amount charged plus credit used) and
+-- points_reversed (earned points taken back from a completed order)
 CREATE TABLE orders (
   order_number               INTEGER PRIMARY KEY AUTOINCREMENT,
   customer_user_id           INTEGER NOT NULL
                              REFERENCES customers (user_id) ON DELETE RESTRICT,
   placed_at                  TEXT NOT NULL CHECK (placed_at GLOB
-    '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9]:[0-9][0-9]:[0-9][0-9].[0-9][0-9][0-9]Z'),
+    '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]:[0-9][0-9]:[0-9][0-9]'),
   subtotal_cents             INTEGER NOT NULL CHECK (subtotal_cents > 0),
   tax_cents                  INTEGER NOT NULL CHECK (tax_cents >= 0),
   total_cents                INTEGER NOT NULL,
@@ -95,9 +101,14 @@ CREATE TABLE orders (
   status                     TEXT NOT NULL CHECK (status IN
                              ('IN_PROGRESS', 'COMPLETED', 'PICKED_UP', 'CANCELLED')),
   source                     TEXT NOT NULL CHECK (source IN ('ONLINE', 'IN_PERSON')),
+  cancelled_at               TEXT CHECK (cancelled_at GLOB
+    '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]:[0-9][0-9]:[0-9][0-9]'),
+  credit_refunded_cents      INTEGER NOT NULL DEFAULT 0 CHECK (credit_refunded_cents >= 0),
+  points_reversed            INTEGER NOT NULL DEFAULT 0 CHECK (points_reversed >= 0),
 
   CHECK (total_cents = subtotal_cents + tax_cents),
-  CHECK (account_credit_used_cents + amount_charged_cents <= total_cents)
+  CHECK (account_credit_used_cents + amount_charged_cents <= total_cents),
+  CHECK ((status = 'CANCELLED') = (cancelled_at IS NOT NULL))
 );
 
 -- unit_price_cents is copied from the menu when the order is placed so later
@@ -112,12 +123,40 @@ CREATE TABLE order_items (
   unit_price_cents  INTEGER NOT NULL CHECK (unit_price_cents > 0)
 );
 
+-- OrderQueue: in-progress orders waiting for the kitchen, first in first out
+CREATE TABLE order_queue (
+  queue_position  INTEGER PRIMARY KEY AUTOINCREMENT,
+  order_number    INTEGER NOT NULL UNIQUE
+                  REFERENCES orders (order_number) ON DELETE CASCADE
+);
+
+-- PickupQueue: completed orders waiting for the customer to collect them
+CREATE TABLE pickup_queue (
+  queue_position  INTEGER PRIMARY KEY AUTOINCREMENT,
+  order_number    INTEGER NOT NULL UNIQUE
+                  REFERENCES orders (order_number) ON DELETE CASCADE
+);
+
+-- only an in-progress order may join the kitchen queue
+CREATE TRIGGER order_queue_in_progress_only
+BEFORE INSERT ON order_queue
+WHEN (SELECT status FROM orders WHERE order_number = NEW.order_number) IS NOT 'IN_PROGRESS'
+BEGIN
+  SELECT RAISE(ABORT, 'only in-progress orders can join the kitchen queue');
+END;
+
+-- only a completed order may join the pickup queue
+CREATE TRIGGER pickup_queue_completed_only
+BEFORE INSERT ON pickup_queue
+WHEN (SELECT status FROM orders WHERE order_number = NEW.order_number) IS NOT 'COMPLETED'
+BEGIN
+  SELECT RAISE(ABORT, 'only completed orders can join the pickup queue');
+END;
+
 -- a customer may have only one current (in progress or completed) order
 CREATE UNIQUE INDEX ux_orders_one_current_per_customer
   ON orders (customer_user_id) WHERE status IN ('IN_PROGRESS', 'COMPLETED');
 
-CREATE INDEX ix_orders_kitchen_queue
-  ON orders (placed_at, order_number) WHERE status = 'IN_PROGRESS';
 CREATE INDEX ix_orders_customer_placed
   ON orders (customer_user_id, placed_at DESC, order_number DESC);
 CREATE INDEX ix_order_items_order ON order_items (order_number);
@@ -125,12 +164,3 @@ CREATE INDEX ix_order_items_menu_item ON order_items (menu_item_id);
 CREATE INDEX ix_menu_item_ingredients_ingredient ON menu_item_ingredients (ingredient_id);
 CREATE INDEX ix_menu_items_category ON menu_items (category, menu_item_id);
 CREATE INDEX ix_users_name_nocase ON users (name COLLATE NOCASE);
-
--- the kitchen queue is derived from order status, matching OrderQueue::getOrders
-CREATE VIEW kitchen_queue AS
-SELECT ROW_NUMBER() OVER (ORDER BY placed_at, order_number) AS queue_position,
-       order_number,
-       customer_user_id,
-       placed_at
-FROM orders
-WHERE status = 'IN_PROGRESS';

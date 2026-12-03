@@ -16,48 +16,47 @@
 
 ## Default account identifiers
 
-Customers:
-- `mya.biagi`
-- `finnick.stormrider`
-- `mira.willowstep`
-- `cedric.ashborne`
-- `lyra.moonwhisper`
+Log in with a full name, username, loyalty number (customers) or staff ID (staff).
 
-Kitchen staff:
-- `simon.siju`
-- `rowan.emberpot`
+Customers (username, loyalty number):
+- `mya.biagi`, `0001`
+- `finnick.stormrider`, `0002`
+- `mira.willowstep`, `0003`
+- `cedric.ashborne`, `0004`
+- `lyra.moonwhisper`, `0005`
+
+Kitchen staff (username, staff ID):
+- `simon.siju`, `K-1001`
+- `rowan.emberpot`, `K-1002`
 
 Cashiers:
-- `ishaan.bahl`
-- `nora.quicktill`
+- `ishaan.bahl`, `C-2001`
+- `nora.quicktill`, `C-2002`
 
 Manager:
-- `briar.stonekettle`
+- `briar.stonekettle`, `M-3001`
 
 Administrator:
-- `sage.ledgerkeep`
+- `sage.ledgerkeep`, `A-4001`
 
 ## Database
 
-The schema is in `database/schema.sql` and the default data is in `database/seed.sql`. Both are compiled into the app as Qt resources and need the Qt SQLite driver (`QSQLITE`).
+The program uses the pre-populated SQLite database `database/dragonend.db` in this folder. No setup is needed: build and run. The project file builds the file's full path into the program, so it is found wherever Qt Creator puts the build. The Qt SQLite driver (`QSQLITE`) must be installed.
 
-On first launch, `DatabaseManager` creates `dragonend.db` in the application data folder. On Ubuntu this is `~/.local/share/DragonEndCafePOS/`, and on macOS it is `~/Library/Application Support/DragonEndCafePOS/`. The schema and default data are written in one transaction, and the schema version is recorded in `PRAGMA user_version`. Later launches use the existing file.
-
-At startup, `DatabaseLoader` reads the saved users, menu and orders into the model. `SqlDataStore` saves each change before the model applies it: placing an online order, completing an order in the kitchen, and editing a customer's email or home address. If a save fails, the model is left unchanged and the user sees an error.
-
-To reset the app to its default data, close it and delete `dragonend.db`. This is also the way to clear a completed order: D1 has no pickup step, so a customer with a completed order cannot place another until the file is reset.
-
-If the database cannot be opened (for example, the SQLite driver is missing), the app logs a warning and falls back to the in-memory data from `DefaultDataLoader`, and changes are not saved. Keep `seed.sql` and `DefaultDataLoader` in step.
+- **What is saved:** users, customer balances, the menu with prices and recipes, all orders and order items, and the kitchen and pickup queues (`order_queue` and `pickup_queue` tables). Each change is saved as soon as it happens, and changes that touch several records (placing, completing, picking up or cancelling an order) are saved in one transaction. Restarting the program restores everything as it was.
+- **Dates** are stored and shown as `YYYY-MM-DD:HH:MM`.
+- **Resetting:** the program never resets the data on its own. To restore the default data, close the program and delete `database/dragonend.db`; the next start recreates it from a clean copy built into the program (`database/default/dragonend_default.db`). Running the program changes `database/dragonend.db`, so in git use `git checkout database/dragonend.db` to undo test changes before committing.
+- **Changing the schema or default data:** edit `database/schema.sql` or `database/seed.sql`, then run `database/build_default_db.sh` (needs the `sqlite3` command) to rebuild both database files. This replaces `database/dragonend.db`.
+- **Mapping:** `DatabaseLoader` builds every object from its query records at startup (a `users` row and its `customers` or `staff` row become a `Customer` or `Staff` subclass, a `menu_items` row becomes a `MenuItem`, and so on). `SqlDataStore` saves each change before the model applies it, so a failed save leaves both unchanged.
 
 ## Deliverable 1 scope / not implemented
 
 The following full-project features are excluded from the Deliverable 1 prototype:
 
 - External payment authorization (D1 orders are automatically recorded as paid)
-- Online order cancellation and refunds
-- In-person cashier ordering and pickup transitions
+- In-person cashier ordering
 - Inventory quantities, sold-out handling, and ingredient stock deduction
 - Manager menu/inventory editing and vendor orders
 - Administrator account creation and reports
-- Audit logs, session timeout, and database/file persistence
+- Audit logs and session timeout
 - AODA accessibility compliance

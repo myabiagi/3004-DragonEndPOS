@@ -11,7 +11,8 @@ enum class WorkspaceType {
     Login,
     Customer,
     Kitchen,
-    Staff // cashier, manager, and administrator in D1
+    Cashier,
+    Staff // manager and administrator
 };
 
 class ApplicationController {

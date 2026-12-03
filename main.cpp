@@ -1,6 +1,7 @@
 #include "mainwindow.h"
 
 #include "applicationController.h"
+#include "cashierController.h"
 #include "customerController.h"
 #include "kitchenController.h"
 #include "orderController.h"
@@ -8,60 +9,65 @@
 
 #include "databaseLoader.h"
 #include "databaseManager.h"
-#include "defaultDataLoader.h"
-#include "sqlDataStore.h"
 #include "menuCatalog.h"
 #include "orderQueue.h"
 #include "orderRepository.h"
+#include "pickupQueue.h"
 #include "pricingService.h"
+#include "sqlDataStore.h"
 #include "userDirectory.h"
 
 #include <QApplication>
 #include <QDebug>
-#include <memory>
+#include <QMessageBox>
+
+namespace {
+// report a database problem to the person running the program
+int showDatabaseError(const QString& problem) {
+  const QString path = DatabaseManager::defaultDatabasePath();
+
+  qCritical() << problem;
+  QMessageBox::critical(nullptr, QObject::tr("Database Error"),
+                        QObject::tr("%1\n\nDelete %2 and start the program again to restore "
+                                    "the default data.").arg(problem, path));
+  return 1;
+}
+}
 
 int main(int argc, char *argv[]) {
     QApplication a(argc, argv);
 
-    // create the shared model objects
+    // create the shared model objects; completed orders move from the kitchen
+    // queue to the pickup queue
     UserDirectory users;
     MenuCatalog menu;
     OrderRepository orders;
-    OrderQueue orderQueue(orders);
+    PickupQueue pickupQueue(orders);
+    OrderQueue orderQueue(orders, pickupQueue);
     PricingService pricingService;
+    orders.setQueues(&orderQueue, &pickupQueue);
 
-    // open the sqlite database, creating it with the default data on first launch
+    // open the database in the project folder; if the file is missing, it is
+    // restored from the default database built into the program
     DatabaseManager database;
-    std::unique_ptr<SqlDataStore> dataStore;
 
-    if (database.open(DatabaseManager::defaultDatabasePath()) && database.initialize()) {
-        // load the saved users, menu and orders into the model
-        DatabaseLoader databaseLoader;
-
-        if (!databaseLoader.load(database.database(), users, menu, orders)) {
-            qCritical() << "Failed to load saved data from"
-                        << database.database().databaseName() << ":" << databaseLoader.lastError();
-            qCritical() << "Delete the database file to recreate it with the default data.";
-            return 1;
-        }
-
-        // save new orders, completions and profile changes from now on
-        dataStore.reset(new SqlDataStore(database.getConnectionName()));
-        orders.setDataStore(dataStore.get());
-
-        qInfo() << "Using database" << database.database().databaseName();
-    } else {
-        // without a database the app still runs, but changes are lost on exit
-        qWarning() << "Database unavailable:" << database.lastError();
-        qWarning() << "Running with default data in memory only; changes will not be saved.";
-
-        DefaultDataLoader dataLoader;
-
-        if (!dataLoader.loadDefaults(users, menu, orders)) {
-            qCritical() << "Failed to load default system data";
-            return 1;
-        }
+    if (!database.open(DatabaseManager::defaultDatabasePath())) {
+        return showDatabaseError(database.lastError());
     }
+
+    // build the users, menu, orders and both queues from the saved records
+    DatabaseLoader databaseLoader;
+
+    if (!databaseLoader.load(database.database(), users, menu, orders, orderQueue, pickupQueue)) {
+        return showDatabaseError(QObject::tr("The saved data could not be loaded: %1")
+                                   .arg(databaseLoader.lastError()));
+    }
+
+    // save every change to the database as soon as it happens
+    SqlDataStore dataStore(database.getConnectionName());
+    orders.setDataStore(&dataStore);
+
+    qInfo() << "Using database" << database.database().databaseName();
 
     // create controllers using the shared model objects
     SessionController sessionController(users);
@@ -69,9 +75,11 @@ int main(int argc, char *argv[]) {
     CustomerController customerController(sessionController, menu, orders);
     OrderController orderController(sessionController, orders, pricingService);
     KitchenController kitchenController(orderQueue);
+    CashierController cashierController(pickupQueue);
 
     // display the main application window; it hands each workspace the controllers it needs
-    MainWindow w(applicationController, customerController, orderController, kitchenController);
+    MainWindow w(applicationController, customerController, orderController,
+                 kitchenController, cashierController);
     w.show();
 
     return a.exec();

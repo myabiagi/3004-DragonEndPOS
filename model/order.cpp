@@ -1,5 +1,6 @@
 #include "order.h"
 #include "customer.h"
+#include "dateFormat.h"
 
 Order::Order(int orderNumber, const std::shared_ptr<Customer>& customer,
              const QDateTime& placedAt, const std::vector<OrderItem>& items,
@@ -20,7 +21,9 @@ Order::Order(int orderNumber, const std::shared_ptr<Customer>& customer,
     loyaltyPointsEarned(loyaltyPointsEarned),
     paid(true),
     status(status),
-    source(source) {
+    source(source),
+    creditRefundedCents(0),
+    pointsReversed(0) {
 }
 
 int Order::getOrderNumber() const { return orderNumber; }
@@ -28,7 +31,7 @@ std::shared_ptr<Customer> Order::getCustomer() const { return customer; }
 QString Order::getCustomerName() const { return customer ? customer->getName() : QString(); }
 QString Order::getCustomerUsername() const { return customer ? customer->getUsername() : QString(); }
 QDateTime Order::getPlacedAt() const { return placedAt; }
-QString Order::getPlacedAtDisplayString() const { return placedAt.toString("yyyy-MM-dd:HH:mm"); }
+QString Order::getPlacedAtDisplayString() const { return DateFormat::dateTimeToText(placedAt); }
 const std::vector<OrderItem>& Order::getItems() const { return items; }
 int Order::getSubtotalCents() const { return subtotalCents; }
 int Order::getTaxCents() const { return taxCents; }
@@ -41,6 +44,19 @@ OrderStatus Order::getStatus() const { return status; }
 OrderSource Order::getSource() const { return source; }
 
 bool Order::isPaid() const { return paid; }
+
+bool Order::isCurrent() const {
+  return status == OrderStatus::InProgress || status == OrderStatus::Completed;
+}
+
+QDateTime Order::getCancelledAt() const { return cancelledAt; }
+
+QString Order::getCancelledAtDisplayString() const {
+  return cancelledAt.isValid() ? DateFormat::dateTimeToText(cancelledAt) : QString();
+}
+
+int Order::getCreditRefundedCents() const { return creditRefundedCents; }
+int Order::getPointsReversed() const { return pointsReversed; }
 
 bool Order::areItemsValid(const std::vector<OrderItem>& items) {
   if (items.empty()) {
@@ -64,6 +80,34 @@ bool Order::complete() {
 
   status = OrderStatus::Completed;
   return true;
+}
+
+bool Order::pickUp() {
+  // only a completed order can be collected
+  if (status != OrderStatus::Completed) {
+    return false;
+  }
+
+  status = OrderStatus::PickedUp;
+  return true;
+}
+
+bool Order::cancel(const QDateTime& cancelledAt, int creditRefundedCents, int pointsReversed) {
+  // terminal orders cannot be cancelled
+  if (!isCurrent() || !cancelledAt.isValid() || creditRefundedCents < 0 || pointsReversed < 0) {
+    return false;
+  }
+
+  status = OrderStatus::Cancelled;
+  setCancellationDetails(cancelledAt, creditRefundedCents, pointsReversed);
+  return true;
+}
+
+void Order::setCancellationDetails(const QDateTime& cancelledAt, int creditRefundedCents,
+                                   int pointsReversed) {
+  this->cancelledAt = cancelledAt;
+  this->creditRefundedCents = creditRefundedCents;
+  this->pointsReversed = pointsReversed;
 }
 
 QString orderStatusToString(OrderStatus status) {

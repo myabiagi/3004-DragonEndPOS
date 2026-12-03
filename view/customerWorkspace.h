@@ -49,6 +49,7 @@ private slots:
   void handlePlaceOrder();
   void handleEmailUpdate(const QString& email);
   void handleHomeAddressUpdate(const QString& homeAddress);
+  void handleCancelOrder();
 
 private:
   void loadMenu();

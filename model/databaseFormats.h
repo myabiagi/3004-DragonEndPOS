@@ -24,10 +24,10 @@ bool statusFromText(const QString& text, OrderStatus& status);
 QString sourceToText(OrderSource source);
 bool sourceFromText(const QString& text, OrderSource& source);
 
-// timestamps are stored as utc text: YYYY-MM-DDTHH:MM:SS.SSSZ
+// dates and times are stored as local-time text YYYY-MM-DD:HH:MM
 QString timestampToText(const QDateTime& dateTime);
 
-// read a stored timestamp back as local time; invalid text gives an invalid QDateTime
+// invalid text gives an invalid QDateTime
 QDateTime timestampFromText(const QString& text);
 
 }

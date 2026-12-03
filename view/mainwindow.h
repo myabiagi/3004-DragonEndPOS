@@ -8,10 +8,12 @@ class ApplicationController;
 class CustomerController;
 class OrderController;
 class KitchenController;
+class CashierController;
 
 class LoginView;
 class CustomerWorkspace;
 class KitchenWorkspace;
+class CashierWorkspace;
 class StaffWorkspace;
 
 QT_BEGIN_NAMESPACE
@@ -30,6 +32,7 @@ public:
              CustomerController& customerController,
              OrderController& orderController,
              KitchenController& kitchenController,
+             CashierController& cashierController,
              QWidget* parent = nullptr);
   ~MainWindow();
 
@@ -51,6 +54,7 @@ private:
   LoginView* loginView;
   CustomerWorkspace* customerWorkspace;
   KitchenWorkspace* kitchenWorkspace;
+  CashierWorkspace* cashierWorkspace;
   StaffWorkspace* staffWorkspace;
 };
 

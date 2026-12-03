@@ -1,6 +1,5 @@
 <RCC>
   <qresource prefix="/database">
-    <file>schema.sql</file>
-    <file>seed.sql</file>
+    <file alias="dragonend_default.db">default/dragonend_default.db</file>
   </qresource>
 </RCC>
