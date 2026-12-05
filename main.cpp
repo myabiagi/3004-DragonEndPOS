@@ -1,8 +1,10 @@
 #include "mainwindow.h"
 
 #include "applicationController.h"
+#include "cashierController.h"
 #include "customerController.h"
 #include "kitchenController.h"
+#include "managerController.h"
 #include "orderController.h"
 #include "sessionController.h"
 
@@ -68,9 +70,12 @@ int main(int argc, char *argv[]) {
     CustomerController customerController(sessionController, menu, orders);
     OrderController orderController(sessionController, orders, pricingService);
     KitchenController kitchenController(orderQueue);
+    CashierController cashierController(pickupQueue);
+    ManagerController managerController(menu);
 
     // display the main application window; it hands each workspace the controllers it needs
-    MainWindow w(applicationController, customerController, orderController, kitchenController);
+    MainWindow w(applicationController, customerController, orderController,
+                 kitchenController, cashierController, managerController);
     w.show();
 
     return a.exec();

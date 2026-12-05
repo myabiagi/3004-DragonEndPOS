@@ -6,6 +6,7 @@
 #include "viewFormatting.h"
 
 #include <QHeaderView>
+#include <QMessageBox>
 #include <QTableWidgetItem>
 
 namespace {
@@ -19,7 +20,9 @@ enum HistoryColumn {
   PointsUsedColumn,
   CreditUsedColumn,
   PointsEarnedColumn,
-  StatusColumn
+  StatusColumn,
+  FinishedColumn,
+  CreditReceivedColumn
 };
 }
 
@@ -55,6 +58,8 @@ void DashboardView::showCurrentOrder(const std::shared_ptr<Order>& order) {
 
   if (order == nullptr) {
     ui->currentOrderLabel->setText(tr("You have no current order."));
+    ui->cancelOrderButton->setEnabled(false);
+    ui->cancelOrderButton->hide();
     return;
   }
 
@@ -87,6 +92,10 @@ void DashboardView::showCurrentOrder(const std::shared_ptr<Order>& order) {
     .arg(order->isPaid() ? tr("Paid") : tr("Unpaid"));
 
   ui->currentOrderLabel->setText(html);
+  const bool canCancel = order->isPaid() && order->getSource() == OrderSource::Online &&
+    (order->getStatus() == OrderStatus::InProgress || order->getStatus() == OrderStatus::Completed);
+  ui->cancelOrderButton->setEnabled(canCancel);
+  ui->cancelOrderButton->setVisible(canCancel);
 }
 
 void DashboardView::showOrderHistory(const std::vector<std::shared_ptr<Order>>& orders) {
@@ -121,13 +130,22 @@ void DashboardView::showOrderHistory(const std::vector<std::shared_ptr<Order>>& 
                  new QTableWidgetItem(QString::number(order->getLoyaltyPointsEarned())));
     ui->historyTable->setItem(row, StatusColumn,
                  new QTableWidgetItem(orderStatusToString(order->getStatus())));
+    const bool cancelled = order->getStatus() == OrderStatus::Cancelled;
+    ui->historyTable->setItem(row, FinishedColumn,
+                 new QTableWidgetItem(cancelled ? order->getCancelledAtDisplayString() : order->getPickedUpAtDisplayString()));
+    ui->historyTable->setItem(row, CreditReceivedColumn,
+                 new QTableWidgetItem(cancelled ? money(order->getAccountCreditReceivedCents()) : QStringLiteral("-")));
   }
 }
 
 void DashboardView::showProfileMessage(const QString& message, bool isError) {
-  ui->profileMessageLabel->setStyleSheet(isError ? QStringLiteral("color: #c62828;")
-                         : QStringLiteral("color: #2e7d32;"));
+  ui->profileMessageLabel->setStyleSheet(isError ? QStringLiteral("color: #c62828;") : QStringLiteral("color: #2e7d32;"));
   ui->profileMessageLabel->setText(message);
+}
+
+void DashboardView::showOrderMessage(const QString& message, bool isError) {
+  ui->orderMessageLabel->setStyleSheet(isError ? QStringLiteral("color: #c62828;") : QStringLiteral("color: #2e7d32;"));
+  ui->orderMessageLabel->setText(message);
 }
 
 void DashboardView::clear() {
@@ -140,6 +158,9 @@ void DashboardView::clear() {
   ui->creditBalanceValueLabel->clear();
   ui->profileMessageLabel->clear();
   ui->currentOrderLabel->clear();
+  ui->cancelOrderButton->setEnabled(false);
+  ui->cancelOrderButton->hide();
+  ui->orderMessageLabel->clear();
   ui->historyTable->setRowCount(0);
 }
 
@@ -149,4 +170,15 @@ void DashboardView::on_saveEmailButton_clicked() {
 
 void DashboardView::on_saveAddressButton_clicked() {
   emit updateHomeAddressRequested(ui->addressLineEdit->text());
+}
+
+void DashboardView::on_cancelOrderButton_clicked() {
+  if (!ui->cancelOrderButton->isEnabled())
+    return;
+
+  if (QMessageBox::question(this, tr("Cancel Order"),
+      tr("Are you sure you want to cancel your current order?"),
+      QMessageBox::Yes | QMessageBox::No, QMessageBox::No) == QMessageBox::Yes) {
+    emit cancelOrderRequested();
+  }
 }

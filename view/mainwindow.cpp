@@ -6,31 +6,40 @@
 #include "loginView.h"
 #include "customerWorkspace.h"
 #include "kitchenWorkspace.h"
-#include "staffWorkspace.h"
+#include "adminWorkspace.h"
+#include "cashierWorkspace.h"
+#include "managerWorkspace.h"
 #include "viewFormatting.h"
 
 MainWindow::MainWindow(ApplicationController& applicationController, CustomerController& customerController,
-                       OrderController& orderController, KitchenController& kitchenController, QWidget* parent)
+                       OrderController& orderController, KitchenController& kitchenController,
+                       CashierController& cashierController, ManagerController& managerController, QWidget* parent)
   : QMainWindow(parent),
     ui(new Ui::MainWindow),
     applicationController(applicationController),
     loginView(nullptr),
     customerWorkspace(nullptr),
     kitchenWorkspace(nullptr),
-    staffWorkspace(nullptr) {
+    adminWorkspace(nullptr),
+    cashierWorkspace(nullptr),
+    managerWorkspace(nullptr) {
   ui->setupUi(this);
 
   // create one instance of each screen
   loginView = new LoginView(this);
   customerWorkspace = new CustomerWorkspace(customerController, orderController, this);
   kitchenWorkspace = new KitchenWorkspace(kitchenController, this);
-  staffWorkspace = new StaffWorkspace(this);
+  adminWorkspace = new AdminWorkspace(this);
+  cashierWorkspace = new CashierWorkspace(cashierController, this);
+  managerWorkspace = new ManagerWorkspace(managerController, this);
 
   // display only one screen at a time
   ui->stackedWidget->addWidget(loginView);
   ui->stackedWidget->addWidget(customerWorkspace);
   ui->stackedWidget->addWidget(kitchenWorkspace);
-  ui->stackedWidget->addWidget(staffWorkspace);
+  ui->stackedWidget->addWidget(adminWorkspace);
+  ui->stackedWidget->addWidget(cashierWorkspace);
+  ui->stackedWidget->addWidget(managerWorkspace);
 
   // connect login and logout requests to the main window
   connect(loginView, &LoginView::loginRequested,
@@ -42,7 +51,13 @@ MainWindow::MainWindow(ApplicationController& applicationController, CustomerCon
   connect(kitchenWorkspace, &KitchenWorkspace::logoutRequested,
           this, &MainWindow::handleLogoutRequested);
 
-  connect(staffWorkspace, &StaffWorkspace::logoutRequested,
+  connect(adminWorkspace, &AdminWorkspace::logoutRequested,
+          this, &MainWindow::handleLogoutRequested);
+
+  connect(cashierWorkspace, &CashierWorkspace::logoutRequested,
+          this, &MainWindow::handleLogoutRequested);
+
+  connect(managerWorkspace, &ManagerWorkspace::logoutRequested,
           this, &MainWindow::handleLogoutRequested);
 
   ui->stackedWidget->setCurrentWidget(loginView);
@@ -53,9 +68,9 @@ MainWindow::~MainWindow() {
   delete ui;
 }
 
-void MainWindow::handleLoginRequested(const QString& nameOrUsername) {
+void MainWindow::handleLoginRequested(const QString& usernameOrId) {
   // the application controller identifies the user and selects their workspace
-  if (!applicationController.loginAndSelectWorkspace(nameOrUsername)) {
+  if (!applicationController.loginAndSelectWorkspace(usernameOrId)) {
     loginView->showError(tr("No user was found with that username or ID."));
     return;
   }
@@ -90,9 +105,19 @@ bool MainWindow::showWorkspaceForCurrentUser() {
       ui->stackedWidget->setCurrentWidget(kitchenWorkspace);
       break;
 
-    case WorkspaceType::Staff:
-      staffWorkspace->showUser(user->getName(), roleText);
-      ui->stackedWidget->setCurrentWidget(staffWorkspace);
+    case WorkspaceType::Cashier:
+      cashierWorkspace->loadForUser(user->getName());
+      ui->stackedWidget->setCurrentWidget(cashierWorkspace);
+      break;
+
+    case WorkspaceType::Manager:
+      managerWorkspace->loadForUser(user->getName());
+      ui->stackedWidget->setCurrentWidget(managerWorkspace);
+      break;
+
+    case WorkspaceType::Admin:
+      adminWorkspace->showUser(user->getName(), roleText);
+      ui->stackedWidget->setCurrentWidget(adminWorkspace);
       break;
 
     case WorkspaceType::Login:
@@ -116,5 +141,7 @@ void MainWindow::clearAllScreens() {
   loginView->clear();
   customerWorkspace->clear();
   kitchenWorkspace->clear();
-  staffWorkspace->clear();
+  adminWorkspace->clear();
+  cashierWorkspace->clear();
+  managerWorkspace->clear();
 }

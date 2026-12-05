@@ -18,7 +18,11 @@ SOURCES += \
     main.cpp \
     view/mainwindow.cpp \
     view/loginView.cpp \
-    view/staffWorkspace.cpp \
+    view/adminWorkspace.cpp \
+    view/cashierWorkspace.cpp \
+    view/pickupQueueView.cpp \
+    view/managerWorkspace.cpp \
+    view/menuManagementView.cpp \
     view/customerWorkspace.cpp \
     view/menuView.cpp \
     view/checkoutView.cpp \
@@ -34,7 +38,11 @@ HEADERS += \
     view/mainwindow.h \
     view/viewFormatting.h \
     view/loginView.h \
-    view/staffWorkspace.h \
+    view/adminWorkspace.h \
+    view/cashierWorkspace.h \
+    view/pickupQueueView.h \
+    view/managerWorkspace.h \
+    view/menuManagementView.h \
     view/customerWorkspace.h \
     view/menuView.h \
     view/checkoutView.h \
@@ -49,7 +57,11 @@ HEADERS += $$files($$PWD/controller/*.h)
 FORMS += \
     view/mainwindow.ui \
     view/loginView.ui \
-    view/staffWorkspace.ui \
+    view/adminWorkspace.ui \
+    view/cashierWorkspace.ui \
+    view/pickupQueueView.ui \
+    view/managerWorkspace.ui \
+    view/menuManagementView.ui \
     view/customerWorkspace.ui \
     view/menuView.ui \
     view/checkoutView.ui \

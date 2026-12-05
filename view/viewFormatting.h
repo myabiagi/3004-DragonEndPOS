@@ -55,7 +55,7 @@ inline QString roleName(UserRole role) {
       return QStringLiteral("Manager");
 
     case UserRole::Administrator:
-      return QStringLiteral("System Administrator");
+      return QStringLiteral("Administrator");
   }
 
   return QString();

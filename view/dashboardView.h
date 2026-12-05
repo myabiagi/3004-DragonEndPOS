@@ -33,16 +33,19 @@ public:
 
   // display profile update feedback or reset the dashboard
   void showProfileMessage(const QString& message, bool isError);
+  void showOrderMessage(const QString& message, bool isError);
   void clear();
 
 signals:
   // request updates to the customer's contact information
   void updateEmailRequested(const QString& email);
   void updateHomeAddressRequested(const QString& homeAddress);
+  void cancelOrderRequested();
 
 private slots:
   void on_saveEmailButton_clicked();
   void on_saveAddressButton_clicked();
+  void on_cancelOrderButton_clicked();
 
 private:
   Ui::DashboardView* ui;
