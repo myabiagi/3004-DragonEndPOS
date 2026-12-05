@@ -2,6 +2,7 @@
 
 #include "customer.h"
 #include "databaseFormats.h"
+#include "databaseManager.h"
 #include "menuItem.h"
 #include "order.h"
 
@@ -14,19 +15,16 @@ namespace {
 const QString customerIdByUsername = QStringLiteral("(SELECT user_id FROM users WHERE username = ?)");
 }
 
-SqlDataStore::SqlDataStore(const QString& connectionName)
-  : connectionName(connectionName) {
+SqlDataStore::SqlDataStore(DatabaseManager& databaseManager)
+  : databaseManager(databaseManager) {
 }
 
-bool SqlDataStore::saveNewOrder(const Order& order,
-                                int customerLoyaltyPoints,
-                                int customerAccountCreditCents) {
+bool SqlDataStore::saveNewOrder(const Order& order, int customerLoyaltyPoints, int customerAccountCreditCents) {
   QSqlDatabase db = database();
-  const QString what = QStringLiteral("order %1").arg(order.getOrderNumber());
+  const QString orderLabel  = QStringLiteral("order %1").arg(order.getOrderNumber());
 
-  if (!begin(db)) {
+  if (!begin(db))
     return false;
-  }
 
   if (!run(db,
            QStringLiteral("INSERT INTO orders (order_number, customer_user_id, placed_at, "
@@ -47,7 +45,7 @@ bool SqlDataStore::saveNewOrder(const Order& order,
             order.isPaid() ? 1 : 0,
             DatabaseFormats::statusToText(order.getStatus()),
             DatabaseFormats::sourceToText(order.getSource())},
-           RowsChanged::ExactlyOne, QStringLiteral("save ") + what)) {
+           QStringLiteral("save ") + orderLabel )) {
     return false;
   }
 
@@ -60,7 +58,7 @@ bool SqlDataStore::saveNewOrder(const Order& order,
               item.getMenuItem() ? item.getMenuItem()->getId() : 0,
               item.getQuantity(),
               item.getUnitPriceCents()},
-             RowsChanged::ExactlyOne, QStringLiteral("save the items of ") + what)) {
+             QStringLiteral("save the items of ") + orderLabel )) {
       return false;
     }
   }
@@ -69,14 +67,7 @@ bool SqlDataStore::saveNewOrder(const Order& order,
            QStringLiteral("UPDATE customers SET loyalty_points = ?, account_credit_cents = ? "
                           "WHERE user_id = %1").arg(customerIdByUsername),
            {customerLoyaltyPoints, customerAccountCreditCents, order.getCustomerUsername()},
-           RowsChanged::ExactlyOne, QStringLiteral("save the balances for ") + what)) {
-    return false;
-  }
-
-  // the new order joins the back of the kitchen queue
-  if (!run(db, QStringLiteral("INSERT INTO order_queue (order_number) VALUES (?)"),
-           {order.getOrderNumber()},
-           RowsChanged::ExactlyOne, QStringLiteral("add the kitchen queue entry for ") + what)) {
+           QStringLiteral("save the balances for ") + orderLabel )) {
     return false;
   }
 
@@ -85,18 +76,19 @@ bool SqlDataStore::saveNewOrder(const Order& order,
 
 bool SqlDataStore::saveCompletedOrder(const Order& order, int customerLoyaltyPoints) {
   QSqlDatabase db = database();
-  const QString what = QStringLiteral("order %1").arg(order.getOrderNumber());
+  const QString orderLabel  = QStringLiteral("order %1").arg(order.getOrderNumber());
 
-  if (!begin(db)) {
+  if (!begin(db))
     return false;
-  }
 
   // only an in-progress order can be completed, matching Order::complete()
   if (!run(db,
            QStringLiteral("UPDATE orders SET status = 'COMPLETED' "
-                          "WHERE order_number = ? AND status = 'IN_PROGRESS'"),
+                          "WHERE order_number = ? AND status = 'IN_PROGRESS' AND is_paid = 1 "
+                          "AND order_number = (SELECT order_number FROM order_queue "
+                          "ORDER BY placed_at, order_number LIMIT 1)"),
            {order.getOrderNumber()},
-           RowsChanged::ExactlyOne, QStringLiteral("complete ") + what)) {
+           QStringLiteral("complete ") + orderLabel )) {
     return false;
   }
 
@@ -104,17 +96,7 @@ bool SqlDataStore::saveCompletedOrder(const Order& order, int customerLoyaltyPoi
            QStringLiteral("UPDATE customers SET loyalty_points = ? WHERE user_id = %1")
              .arg(customerIdByUsername),
            {customerLoyaltyPoints, order.getCustomerUsername()},
-           RowsChanged::ExactlyOne, QStringLiteral("credit points for ") + what)) {
-    return false;
-  }
-
-  // the order leaves the kitchen queue and waits for the cashier
-  if (!run(db, QStringLiteral("DELETE FROM order_queue WHERE order_number = ?"),
-           {order.getOrderNumber()},
-           RowsChanged::ExactlyOne, QStringLiteral("remove the kitchen queue entry for ") + what) ||
-      !run(db, QStringLiteral("INSERT INTO pickup_queue (order_number) VALUES (?)"),
-           {order.getOrderNumber()},
-           RowsChanged::ExactlyOne, QStringLiteral("add the pickup queue entry for ") + what)) {
+           QStringLiteral("credit points for ") + orderLabel )) {
     return false;
   }
 
@@ -123,48 +105,40 @@ bool SqlDataStore::saveCompletedOrder(const Order& order, int customerLoyaltyPoi
 
 bool SqlDataStore::savePickedUpOrder(const Order& order, const QDateTime& pickedUpAt) {
   QSqlDatabase db = database();
-  const QString what = QStringLiteral("order %1").arg(order.getOrderNumber());
+  const QString orderLabel  = QStringLiteral("order %1").arg(order.getOrderNumber());
 
-  if (!begin(db)) {
+  if (!begin(db))
     return false;
-  }
 
   // only a completed order can be picked up, matching Order::markPickedUp()
   if (!run(db,
            QStringLiteral("UPDATE orders SET status = 'PICKED_UP', picked_up_at = ? "
-                          "WHERE order_number = ? AND status = 'COMPLETED'"),
+                          "WHERE order_number = ? AND status = 'COMPLETED' AND is_paid = 1"),
            {DatabaseFormats::timestampToText(pickedUpAt), order.getOrderNumber()},
-           RowsChanged::ExactlyOne, QStringLiteral("mark picked up: ") + what) ||
-      !run(db, QStringLiteral("DELETE FROM pickup_queue WHERE order_number = ?"),
-           {order.getOrderNumber()},
-           RowsChanged::ExactlyOne, QStringLiteral("remove the pickup queue entry for ") + what)) {
+           QStringLiteral("mark picked up: ") + orderLabel )) {
     return false;
   }
 
   return commit(db);
 }
 
-bool SqlDataStore::saveCancelledOrder(const Order& order,
-                                      const QDateTime& cancelledAt,
-                                      int creditRefundedCents,
-                                      int pointsReversed,
-                                      int customerLoyaltyPoints,
-                                      int customerAccountCreditCents) {
+bool SqlDataStore::saveCancelledOrder(const Order& order,  const QDateTime& cancelledAt, int creditRefundedCents,
+                                      int pointsReversed, int customerLoyaltyPoints, int customerAccountCreditCents) {
   QSqlDatabase db = database();
-  const QString what = QStringLiteral("order %1").arg(order.getOrderNumber());
+  const QString orderLabel  = QStringLiteral("order %1").arg(order.getOrderNumber());
 
-  if (!begin(db)) {
+  if (!begin(db))
     return false;
-  }
 
   // only a current order can be cancelled, matching Order::cancel()
   if (!run(db,
            QStringLiteral("UPDATE orders SET status = 'CANCELLED', cancelled_at = ?, "
                           "  credit_refunded_cents = ?, points_reversed = ? "
-                          "WHERE order_number = ? AND status IN ('IN_PROGRESS', 'COMPLETED')"),
+                          "WHERE order_number = ? AND source = 'ONLINE' AND is_paid = 1 "
+                          "AND status IN ('IN_PROGRESS', 'COMPLETED')"),
            {DatabaseFormats::timestampToText(cancelledAt), creditRefundedCents, pointsReversed,
             order.getOrderNumber()},
-           RowsChanged::ExactlyOne, QStringLiteral("cancel ") + what)) {
+           QStringLiteral("cancel ") + orderLabel )) {
     return false;
   }
 
@@ -172,71 +146,52 @@ bool SqlDataStore::saveCancelledOrder(const Order& order,
            QStringLiteral("UPDATE customers SET loyalty_points = ?, account_credit_cents = ? "
                           "WHERE user_id = %1").arg(customerIdByUsername),
            {customerLoyaltyPoints, customerAccountCreditCents, order.getCustomerUsername()},
-           RowsChanged::ExactlyOne, QStringLiteral("refund the balances for ") + what)) {
-    return false;
-  }
-
-  // the order is in at most one queue; remove it from whichever holds it
-  if (!run(db, QStringLiteral("DELETE FROM order_queue WHERE order_number = ?"),
-           {order.getOrderNumber()},
-           RowsChanged::Any, QStringLiteral("remove the kitchen queue entry for ") + what) ||
-      !run(db, QStringLiteral("DELETE FROM pickup_queue WHERE order_number = ?"),
-           {order.getOrderNumber()},
-           RowsChanged::Any, QStringLiteral("remove the pickup queue entry for ") + what)) {
+           QStringLiteral("refund the balances for ") + orderLabel )) {
     return false;
   }
 
   return commit(db);
 }
 
-bool SqlDataStore::saveCustomerContact(const Customer& customer) {
+bool SqlDataStore::saveCustomerContact(const Customer& customer, const QString& email, const QString& homeAddress) {
   QSqlDatabase db = database();
 
-  // a single statement needs no explicit transaction
-  QSqlQuery query(db);
-
-  query.prepare(QStringLiteral("UPDATE customers SET email = ?, home_address = ? WHERE user_id = %1")
-                  .arg(customerIdByUsername));
-  query.addBindValue(customer.getEmail());
-  query.addBindValue(customer.getHomeAddress());
-  query.addBindValue(customer.getUsername());
-
-  if (!query.exec() || query.numRowsAffected() != 1) {
-    errorMessage = QStringLiteral("Could not save contact details for %1: %2")
-                     .arg(customer.getUsername(), query.lastError().text());
-    qWarning() << errorMessage;
+  if (!begin(db))
     return false;
-  }
 
-  errorMessage.clear();
-  return true;
+  if (!run(db,
+           QStringLiteral("UPDATE customers SET email = ?, home_address = ? WHERE user_id = %1")
+             .arg(customerIdByUsername),
+           {email, homeAddress, customer.getUsername()},
+           QStringLiteral("save contact details for %1").arg(customer.getUsername())))
+    return false;
+
+  return commit(db);
 }
 
 bool SqlDataStore::saveMenuItemPrice(const MenuItem& item, int priceCents) {
   QSqlDatabase db = database();
 
-  // a single statement needs no explicit transaction
-  QSqlQuery query(db);
-
-  query.prepare(QStringLiteral("UPDATE menu_items SET price_cents = ? WHERE menu_item_id = ?"));
-  query.addBindValue(priceCents);
-  query.addBindValue(item.getId());
-
-  if (!query.exec() || query.numRowsAffected() != 1) {
-    errorMessage = QStringLiteral("Could not save the price of menu item %1: %2")
-                     .arg(item.getId()).arg(query.lastError().text());
-    qWarning() << errorMessage;
+  if (priceCents <= 0) {
+    errorMessage = QStringLiteral("Menu item price must be greater than zero.");
     return false;
   }
 
-  errorMessage.clear();
-  return true;
+  if (!begin(db))
+    return false;
+
+  if (!run(db, QStringLiteral("UPDATE menu_items SET price_cents = ? WHERE menu_item_id = ?"),
+           {priceCents, item.getId()},
+           QStringLiteral("save the price of menu item %1").arg(item.getId())))
+    return false;
+
+  return commit(db);
 }
 
 QString SqlDataStore::lastError() const { return errorMessage; }
 
 QSqlDatabase SqlDataStore::database() const {
-  return QSqlDatabase::database(connectionName, false);
+  return databaseManager.database();
 }
 
 bool SqlDataStore::begin(QSqlDatabase& db) {
@@ -251,30 +206,27 @@ bool SqlDataStore::begin(QSqlDatabase& db) {
 }
 
 bool SqlDataStore::commit(QSqlDatabase& db) {
-  if (!db.commit()) {
+  if (!db.commit())
     return fail(db, QStringLiteral("Could not commit to the database: %1").arg(db.lastError().text()));
-  }
 
   return true;
 }
 
-bool SqlDataStore::run(QSqlDatabase& db, const QString& sql, const QVariantList& values,
-                       RowsChanged rowsChanged, const QString& description) {
+bool SqlDataStore::run(QSqlDatabase& db, const QString& sql, const QVariantList& values, const QString& description) {
   QSqlQuery query(db);
-  query.prepare(sql);
+
+  if (!query.prepare(sql))
+    return fail(db, QStringLiteral("Could not prepare %1: %2").arg(description, query.lastError().text()));
 
   for (const QVariant& value : values) {
     query.addBindValue(value);
   }
 
-  if (!query.exec()) {
+  if (!query.exec())
     return fail(db, QStringLiteral("Could not %1: %2").arg(description, query.lastError().text()));
-  }
 
-  if (rowsChanged == RowsChanged::ExactlyOne && query.numRowsAffected() != 1) {
-    return fail(db, QStringLiteral("Could not %1: %2 rows changed instead of 1.")
-                      .arg(description)
-                      .arg(query.numRowsAffected()));
+  if (query.numRowsAffected() != 1) {
+    return fail(db, QStringLiteral("Could not %1: %2 rows changed instead of 1.").arg(description).arg(query.numRowsAffected()));
   }
 
   return true;

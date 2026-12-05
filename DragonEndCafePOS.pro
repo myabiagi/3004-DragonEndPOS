@@ -6,12 +6,13 @@ CONFIG += c++11
 
 INCLUDEPATH += $$PWD/model $$PWD/controller $$PWD/view
 
-# the app reads and writes the pre-populated database in this project folder,
-# wherever the build runs from. a clean default copy is built into the program
-# and restores the file if it is deleted
-DEFINES += DRAGONEND_DATABASE_PATH=\\\"$$PWD/database/dragonend.db\\\"
-RESOURCES += database/database.qrc
-DISTFILES += database/schema.sql database/seed.sql database/build_default_db.sh
+# copy the pre-populated database to the build directory only if it is missing
+copydb.commands = test -f $$shell_quote($$OUT_PWD/dragonEndPOS.sqlite3) \
+    || cp $$shell_quote($$PWD/dragonEndPOS.sqlite3) $$shell_quote($$OUT_PWD/)
+QMAKE_EXTRA_TARGETS += copydb
+PRE_TARGETDEPS += copydb
+
+DISTFILES += dragonEndPOS.sqlite3 database/schema.sql database/seed.sql database/build_default_db.sh
 
 SOURCES += \
     main.cpp \

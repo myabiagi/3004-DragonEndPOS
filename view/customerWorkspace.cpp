@@ -9,9 +9,7 @@
 #include "dashboardView.h"
 #include "viewFormatting.h"
 
-CustomerWorkspace::CustomerWorkspace(CustomerController& customerController,
-                  OrderController& orderController,
-                  QWidget* parent)
+CustomerWorkspace::CustomerWorkspace(CustomerController& customerController, OrderController& orderController, QWidget* parent)
   : QWidget(parent),
     ui(new Ui::CustomerWorkspace),
     customerController(customerController),
@@ -98,9 +96,8 @@ void CustomerWorkspace::loadMenu() {
 void CustomerWorkspace::refreshCustomerData() {
   std::shared_ptr<Customer> customer = customerController.getCurrentCustomer();
 
-  if (customer == nullptr) {
+  if (customer == nullptr)
     return;
-  }
 
   ui->welcomeLabel->setText(tr("Welcome, %1").arg(customer->getName()));
 
@@ -115,9 +112,8 @@ void CustomerWorkspace::refreshCustomerData() {
 void CustomerWorkspace::handleAddToCart(int menuItemId, int quantity) {
   std::shared_ptr<MenuItem> item = findMenuItem(menuItemId);
 
-  if (item == nullptr) {
+  if (item == nullptr)
     return;
-  }
 
   checkoutView->addItem(item, quantity);
 }
@@ -184,9 +180,8 @@ std::vector<OrderItem> CustomerWorkspace::buildOrderItems() const {
     std::shared_ptr<MenuItem> menuItem = findMenuItem(line.first);
 
     // only build items from real catalogue entries
-    if (menuItem != nullptr && line.second > 0) {
+    if (menuItem != nullptr && line.second > 0)
       items.push_back(OrderItem(menuItem, line.second));
-    }
   }
 
   return items;
@@ -194,9 +189,8 @@ std::vector<OrderItem> CustomerWorkspace::buildOrderItems() const {
 
 std::shared_ptr<MenuItem> CustomerWorkspace::findMenuItem(int menuItemId) const {
   for (const std::shared_ptr<MenuItem>& item : customerController.getMenuItems()) {
-    if (item != nullptr && item->getId() == menuItemId) {
+    if (item != nullptr && item->getId() == menuItemId)
       return item;
-    }
   }
 
   return nullptr;

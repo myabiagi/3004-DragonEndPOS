@@ -41,9 +41,8 @@ void OrderDetailsView::showOrder(const std::shared_ptr<Order>& order, bool canCo
   ui->itemsTree->clear();
   for (const OrderItem& orderItem : order->getItems()) {
     std::shared_ptr<MenuItem> menuItem = orderItem.getMenuItem();
-    if (menuItem == nullptr) {
+    if (menuItem == nullptr)
       continue;
-    }
 
     const int quantity = orderItem.getQuantity();
 
@@ -56,9 +55,8 @@ void OrderDetailsView::showOrder(const std::shared_ptr<Order>& order, bool canCo
     itemRow->setFont(1, boldFont);
 
     for (const IngredientRequirement& requirement : menuItem->getIngredientRequirements()) {
-      if (requirement.getIngredient() == nullptr) {
+      if (requirement.getIngredient() == nullptr)
         continue;
-      }
 
       const QString unit = requirement.getUnit();
       QString amount = QStringLiteral("%1 %2")

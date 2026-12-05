@@ -8,13 +8,8 @@
 class Customer : public User {
 public:
   // create a customer with their account information
-  Customer(const QString& name,
-           const QString& username,
-           const QString& loyaltyNumber,
-           const QString& email,
-           const QString& homeAddress,
-           int loyaltyPoints,
-           int accountCreditCents);
+  Customer(const QString& name, const QString& username, const QString& loyaltyNumber,
+           const QString& email, const QString& homeAddress, int loyaltyPoints, int accountCreditCents);
 
   // identify this user as a customer
   UserRole getRole() const override;

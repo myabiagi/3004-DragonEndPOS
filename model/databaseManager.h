@@ -3,11 +3,12 @@
 
 #include <QSqlDatabase>
 #include <QString>
+#include <QVariant>
 
 class DatabaseManager {
 public:
   // the schema version of the pre-populated database this build understands
-  static const int SchemaVersion = 3;
+  static const int SchemaVersion = 4;
 
   // each manager owns one named qt sql connection
   explicit DatabaseManager(const QString& connectionName = QStringLiteral("dragonend"));
@@ -18,27 +19,19 @@ public:
   DatabaseManager(const DatabaseManager&) = delete;
   DatabaseManager& operator=(const DatabaseManager&) = delete;
 
-  // open the database file, first restoring the default database if the
-  // file does not exist. an existing file is never reset
+  // open the pre-populated runtime database without resetting saved data
   bool open(const QString& databasePath);
 
-  // access the open connection and its qt connection name
+  // access the open connection
   QSqlDatabase database() const;
-  QString getConnectionName() const;
 
   // describe the most recent failure
   QString lastError() const;
 
-  // the database file in the project's database folder
+  // the database file beside the executable
   static QString defaultDatabasePath();
 
-  // the clean default database built into the program
-  static QString defaultDataResource();
-
 private:
-  // copy the built-in default database to the given path
-  bool restoreDefaultDatabase(const QString& databasePath);
-
   // read pragma user_version, or -1 on failure
   int readSchemaVersion();
 

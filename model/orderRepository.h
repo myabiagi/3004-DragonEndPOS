@@ -16,26 +16,17 @@ class OrderRepository {
 public:
   OrderRepository();
 
-  // save changes here before changing the model; without a data store the
-  // repository works in memory only
+  // attach the shared data store after loading the saved orders
   void setDataStore(DataStore* store);
-  DataStore* getDataStore() const;
 
-  // the kitchen and pickup queues that new and cancelled orders join or leave
-  void setQueues(OrderQueue* kitchenQueue, PickupQueue* pickupQueue);
-
-  // store an order if its number and customer state are valid
+  // restore an order without writing it back to the database
   bool addOrder(const std::shared_ptr<Order>& order);
 
-  // store a new online order, apply its payment balances and add it to the
-  // kitchen queue
+  // save a new online order and its customer balances
   bool addOnlineOrder(const std::shared_ptr<Order>& order);
 
-  // cancel the customer's in-progress or completed online order: refund the
-  // amount charged and the credit used as account credit, restore the points
-  // used, take back earned points already credited and remove it from its queue
-  bool cancelCurrentOnlineOrder(const QString& customerUsername,
-                                const QDateTime& cancelledAt);
+  // cancel the customer's in-progress or completed online order, refund to account credit, restore points, and take back points
+  bool cancelCurrentOnlineOrder(const QString& customerUsername, const QDateTime& cancelledAt);
 
   // find an order by its unique number
   std::shared_ptr<Order> findByOrderNumber(int orderNumber) const;
@@ -54,11 +45,20 @@ public:
   const std::vector<std::shared_ptr<Order>>& getAllOrders() const;
 
 private:
+  // only the appropriate queues may request these status transitions
+  friend class OrderQueue;
+  friend class PickupQueue;
+
+  bool completeOrder(int orderNumber);
+  bool markOrderPickedUp(int orderNumber, const QDateTime& pickedUpAt);
+
+  // validate and store orders without duplicating queue membership
+  bool canAddOrder(const std::shared_ptr<Order>& order) const;
+  void storeOrder(const std::shared_ptr<Order>& order);
+
   std::vector<std::shared_ptr<Order>> orders;
   int nextOrderNumber;
   DataStore* dataStore;
-  OrderQueue* kitchenQueue;
-  PickupQueue* pickupQueue;
 };
 
 #endif

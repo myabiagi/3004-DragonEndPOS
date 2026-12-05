@@ -38,9 +38,8 @@ void KitchenQueueView::showOrders(const std::vector<std::shared_ptr<Order>>& ord
   int position = 1;
 
   for (const std::shared_ptr<Order>& order : orders) {
-    if (order == nullptr) {
+    if (order == nullptr)
       continue;
-    }
 
     const int row = ui->queueTable->rowCount();
     ui->queueTable->insertRow(row);
@@ -96,9 +95,8 @@ void KitchenQueueView::clear() {
 void KitchenQueueView::on_queueTable_itemSelectionChanged() {
   const QList<QTableWidgetItem*> selected = ui->queueTable->selectedItems();
 
-  if (selected.isEmpty()) {
+  if (selected.isEmpty())
     return;
-  }
 
   const int row = selected.first()->row();
 

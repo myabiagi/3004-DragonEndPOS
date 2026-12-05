@@ -1,4 +1,4 @@
-# DragonEndPOS — Deliverable 1
+# DragonEndPOS — Deliverable 2
 
 ## Requirements
 
@@ -16,9 +16,9 @@
 
 ## Default account identifiers
 
-Log in with a full name, username, loyalty number (customers) or staff ID (staff).
+The system uses user identification rather than true authentication. Users enter their username, loyalty points number, or staff ID. Passwords are not required.
 
-Customers (username, loyalty number):
+Customers (username, loyalty points number):
 - `mya.biagi`, `0001`
 - `finnick.stormrider`, `0002`
 - `mira.willowstep`, `0003`
@@ -39,24 +39,28 @@ Manager:
 Administrator:
 - `sage.ledgerkeep`, `A-4001`
 
-## Database
+## Database (Option A)
 
-The program uses the pre-populated SQLite database `database/dragonend.db` in this folder. No setup is needed: build and run. The project file builds the file's full path into the program, so it is found wherever Qt Creator puts the build. The Qt SQLite driver (`QSQLITE`) must be installed.
+The source folder contains a pre-populated `dragonEndPOS.sqlite3` alongside `DragonEndCafePOS.pro`. The qmake project copies it into the build directory only if the runtime copy does not exist. The application opens the database beside its executable. The Qt SQLite driver (`QSQLITE`) must be available in the existing kit.
 
-- **What is saved:** users, customer balances, the menu with prices and recipes (including manager price changes), all orders and order items with their cancellation and pickup times, and the kitchen and pickup queues (`order_queue` and `pickup_queue` tables). Each change is saved as soon as it happens, and changes that touch several records (placing, completing, picking up or cancelling an order) are saved in one transaction. Past orders keep the price they were charged. Restarting the program restores everything as it was.
-- **Dates** are stored and shown as `YYYY-MM-DD:HH:MM`.
-- **Resetting:** the program never resets the data on its own. To restore the default data, close the program and delete `database/dragonend.db`; the next start recreates it from a clean copy built into the program (`database/default/dragonend_default.db`). Running the program changes `database/dragonend.db`, so in git use `git checkout database/dragonend.db` to undo test changes before committing.
-- **Changing the schema or default data:** edit `database/schema.sql` or `database/seed.sql`, then run `database/build_default_db.sh` (needs the `sqlite3` command) to rebuild both database files. This replaces `database/dragonend.db`.
-- **Mapping:** `DatabaseLoader` builds every object from its query records at startup (a `users` row and its `customers` or `staff` row become a `Customer` or `Staff` subclass, a `menu_items` row becomes a `MenuItem`, and so on). `SqlDataStore` saves each change before the model applies it, so a failed save leaves both unchanged.
+- **What is saved:** users, customer balances, menu prices and recipes, orders and purchased items, cancellation and pickup timestamps. Queue membership is derived from saved order statuses. SQL views and an index represent the kitchen and pickup queues without duplicating membership records. Past orders keep their purchased unit prices.
+- **Dates:** saved and displayed as `YYYY-MM-DD:HH:MM` (local time).
+- **Resetting:** close the program and delete only the runtime `dragonEndPOS.sqlite3` from the separate build directory, then rebuild. This copies the clean source database. Do not delete or modify the source database when testing. Use a shadow build directory, not an in-source build.
+- **Changing the schema or default data:** edit `database/schema.sql` or `database/seed.sql`, then run `bash database/build_default_db.sh` (requires the `sqlite3` command for development only). This replaces the source database, not the runtime database. After an incompatible schema change, back up any development runtime database and regenerate it by rebuilding. Do not reset a user's saved data automatically.
+- **Mapping:** `DatabaseLoader` reconstructs domain objects from saved records at startup. `UserDirectory`, `MenuCatalog` and `OrderRepository` save changes through the same `DataStore`. `SqlDataStore` uses transactions and prepared SQL statements to save before applying model changes.
 
-## Deliverable 1 scope / not implemented
+## Current implementation status
 
-The following full-project features are excluded from the Deliverable 1 prototype:
+- Existing customer and kitchen interfaces remain in place.
+- The Model and Controller code for cancellation, cashier pickup and manager price changes is present, but the D2 Views and navigation are not yet integrated.
+- Final Qt build, runtime and persistence tests are required after integration.
 
-- External payment authorization (D1 orders are automatically recorded as paid)
-- In-person cashier ordering
-- Inventory quantities, sold-out handling, and ingredient stock deduction
-- Manager menu/inventory editing and vendor orders
+## Features excluded from the Deliverable 2 prototype
+
+- External payment authorization (orders are automatically recorded as paid)
+- In-person cashier ordering or redemption
+- Inventory quantities, sold-out handling, ingredient stock deduction or return, and vendor orders
+- Manager menu changes other than price
 - Administrator account creation and reports
 - Audit logs and session timeout
 - AODA accessibility compliance

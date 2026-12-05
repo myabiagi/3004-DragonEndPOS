@@ -26,11 +26,8 @@ class MainWindow : public QMainWindow {
 
 public:
   // use the existing controllers to coordinate navigation and workspaces
-  MainWindow(ApplicationController& applicationController,
-             CustomerController& customerController,
-             OrderController& orderController,
-             KitchenController& kitchenController,
-             QWidget* parent = nullptr);
+  MainWindow(ApplicationController& applicationController, CustomerController& customerController,
+             OrderController& orderController, KitchenController& kitchenController, QWidget* parent = nullptr);
   ~MainWindow();
 
 private slots:

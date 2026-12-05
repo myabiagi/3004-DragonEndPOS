@@ -23,49 +23,42 @@
 namespace {
 // report a database problem to the person running the program
 int showDatabaseError(const QString& problem) {
-  const QString path = DatabaseManager::defaultDatabasePath();
-
-  qCritical() << problem;
-  QMessageBox::critical(nullptr, QObject::tr("Database Error"),
-                        QObject::tr("%1\n\nDelete %2 and start the program again to restore "
-                                    "the default data.").arg(problem, path));
-  return 1;
+    qCritical() << problem;
+    QMessageBox::critical(nullptr, QObject::tr("Database Error"),
+                          QObject::tr("%1\n\nCheck the runtime database and rebuild if needed.").arg(problem));
+    return 1;
 }
 }
 
 int main(int argc, char *argv[]) {
     QApplication a(argc, argv);
 
-    // create the shared model objects; completed orders move from the kitchen
-    // queue to the pickup queue
+    // open the database copied into the runtime directory by qmake
+    DatabaseManager database;
+
+    if (!database.open(DatabaseManager::defaultDatabasePath()))
+        return showDatabaseError(database.lastError());
+
+    // the manager outlives the data store, which outlives the model collections
+    SqlDataStore dataStore(database);
     UserDirectory users;
     MenuCatalog menu;
     OrderRepository orders;
+    OrderQueue orderQueue(orders);
     PickupQueue pickupQueue(orders);
-    OrderQueue orderQueue(orders, pickupQueue);
     PricingService pricingService;
-    orders.setQueues(&orderQueue, &pickupQueue);
 
-    // open the database in the project folder; if the file is missing, it is
-    // restored from the default database built into the program
-    DatabaseManager database;
-
-    if (!database.open(DatabaseManager::defaultDatabasePath())) {
-        return showDatabaseError(database.lastError());
-    }
-
-    // build the users, menu, orders and both queues from the saved records
+    // reconstruct objects before attaching the data store
     DatabaseLoader databaseLoader;
 
-    if (!databaseLoader.load(database.database(), users, menu, orders, orderQueue, pickupQueue)) {
-        return showDatabaseError(QObject::tr("The saved data could not be loaded: %1")
-                                   .arg(databaseLoader.lastError()));
+    if (!databaseLoader.load(database.database(), users, menu, orders)) {
+        return showDatabaseError(QObject::tr("The saved data could not be loaded: %1").arg(databaseLoader.lastError()));
     }
 
-    // save every change to the database as soon as it happens
-    SqlDataStore dataStore(database.getConnectionName());
-    orders.setDataStore(&dataStore);
+    // save every change through the same data store
+    users.setDataStore(&dataStore);
     menu.setDataStore(&dataStore);
+    orders.setDataStore(&dataStore);
 
     qInfo() << "Using database" << database.database().databaseName();
 
@@ -77,8 +70,7 @@ int main(int argc, char *argv[]) {
     KitchenController kitchenController(orderQueue);
 
     // display the main application window; it hands each workspace the controllers it needs
-    MainWindow w(applicationController, customerController, orderController,
-                 kitchenController);
+    MainWindow w(applicationController, customerController, orderController, kitchenController);
     w.show();
 
     return a.exec();

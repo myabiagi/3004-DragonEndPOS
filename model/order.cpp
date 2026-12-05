@@ -69,14 +69,12 @@ QString Order::getPickedUpAtDisplayString() const {
 }
 
 bool Order::areItemsValid(const std::vector<OrderItem>& items) {
-  if (items.empty()) {
+  if (items.empty())
     return false;
-  }
 
   for (const OrderItem& item : items) {
-    if (!item.isValid()) {
+    if (!item.isValid())
       return false;
-    }
   }
 
   return true;
@@ -84,9 +82,8 @@ bool Order::areItemsValid(const std::vector<OrderItem>& items) {
 
 bool Order::complete() {
   // only permits in-progress orders to become completed
-  if (status != OrderStatus::InProgress || !paid) {
+  if (status != OrderStatus::InProgress || !paid)
     return false;
-  }
 
   status = OrderStatus::Completed;
   return true;
@@ -94,9 +91,8 @@ bool Order::complete() {
 
 bool Order::markPickedUp(const QDateTime& pickedUpAt) {
   // only completed orders may be picked up
-  if (status != OrderStatus::Completed || !paid || !pickedUpAt.isValid()) {
+  if (status != OrderStatus::Completed || !paid || !pickedUpAt.isValid())
     return false;
-  }
 
   status = OrderStatus::PickedUp;
   this->pickedUpAt = pickedUpAt;

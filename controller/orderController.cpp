@@ -2,27 +2,20 @@
 
 #include "dateFormat.h"
 
-OrderController::OrderController(SessionController& sessionController,
-                                 OrderRepository& orderRepository,
-                                 PricingService& pricingService)
+OrderController::OrderController(SessionController& sessionController, OrderRepository& orderRepository, PricingService& pricingService)
   : sessionController(sessionController),
     orderRepository(orderRepository),
     pricingService(pricingService) {
 }
 
-PriceBreakdown OrderController::previewOnlineOrder(const std::vector<OrderItem>& items,
-                                                   int requestedLoyaltyPoints,
-                                                   int requestedAccountCreditCents) const {
+PriceBreakdown OrderController::previewOnlineOrder(const std::vector<OrderItem>& items, int requestedLoyaltyPoints, int requestedAccountCreditCents) const {
   std::shared_ptr<Customer> customer = getCurrentCustomer();
 
-  if (customer == nullptr) {
+  if (customer == nullptr)
     return PriceBreakdown();
-  }
 
-  return pricingService.calculate(items, requestedLoyaltyPoints,
-                                  requestedAccountCreditCents,
-                                  customer->getLoyaltyPoints(),
-                                  customer->getAccountCreditCents());
+  return pricingService.calculate(items, requestedLoyaltyPoints, requestedAccountCreditCents,
+                                  customer->getLoyaltyPoints(), customer->getAccountCreditCents());
 }
 
 OrderPlacementResult OrderController::placeOnlineOrder(const std::vector<OrderItem>& items,
@@ -52,10 +45,8 @@ OrderPlacementResult OrderController::placeOnlineOrder(const std::vector<OrderIt
     return result;
   }
 
-  PriceBreakdown price = pricingService.calculate(items, requestedLoyaltyPoints,
-                                                  requestedAccountCreditCents,
-                                                  customer->getLoyaltyPoints(),
-                                                  customer->getAccountCreditCents());
+  PriceBreakdown price = pricingService.calculate(items, requestedLoyaltyPoints, requestedAccountCreditCents,
+                                                  customer->getLoyaltyPoints(), customer->getAccountCreditCents());
 
   if (!price.valid) {
     result.message = "The order could not be calculated.";
@@ -119,7 +110,7 @@ OrderCancellationResult OrderController::cancelCurrentOnlineOrder() {
     return result;
   }
 
-  const QDateTime cancelledAt = QDateTime::currentDateTime();
+  const QDateTime cancelledAt = DateFormat::currentMinute();
 
   if (!orderRepository.cancelCurrentOnlineOrder(customer->getUsername(), cancelledAt)) {
     result.message = "The order could not be cancelled.";
@@ -135,9 +126,8 @@ OrderCancellationResult OrderController::cancelCurrentOnlineOrder() {
 std::shared_ptr<Customer> OrderController::getCurrentCustomer() const {
   std::shared_ptr<User> currentUser = sessionController.getCurrentUser();
 
-  if (currentUser == nullptr) {
+  if (currentUser == nullptr)
     return nullptr;
-  }
 
   return std::dynamic_pointer_cast<Customer>(currentUser);
 }

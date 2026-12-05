@@ -1,13 +1,8 @@
 #include "customer.h"
 
 // initialize the inherited user information and customer account details
-Customer::Customer(const QString& name,
-                   const QString& username,
-                   const QString& loyaltyNumber,
-                   const QString& email,
-                   const QString& homeAddress,
-                   int loyaltyPoints,
-                   int accountCreditCents)
+Customer::Customer(const QString& name, const QString& username, const QString& loyaltyNumber,
+                   const QString& email, const QString& homeAddress, int loyaltyPoints, int accountCreditCents)
   : User(name, username),
     loyaltyNumber(loyaltyNumber),
     email(email),
@@ -29,9 +24,8 @@ int Customer::getAccountCreditCents() const { return accountCreditCents; }
 bool Customer::setEmail(const QString& email) {
   QString trimmedEmail = email.trimmed();
 
-  if (trimmedEmail.isEmpty()) {
+  if (trimmedEmail.isEmpty())
     return false;
-  }
 
   this->email = trimmedEmail;
   return true;
@@ -40,9 +34,8 @@ bool Customer::setEmail(const QString& email) {
 bool Customer::setHomeAddress(const QString& homeAddress) {
   QString trimmedAddress = homeAddress.trimmed();
 
-  if (trimmedAddress.isEmpty()) {
+  if (trimmedAddress.isEmpty())
     return false;
-  }
 
   this->homeAddress = trimmedAddress;
   return true;
@@ -50,15 +43,13 @@ bool Customer::setHomeAddress(const QString& homeAddress) {
 
 // add or deduct loyalty points
 void Customer::addLoyaltyPoints(int points) {
-  if (points > 0) {
+  if (points > 0)
     loyaltyPoints += points;
-  }
 }
 
 bool Customer::deductLoyaltyPoints(int points) {
-  if (points < 0 || points > loyaltyPoints) {
+  if (points < 0 || points > loyaltyPoints)
     return false;
-  }
 
   loyaltyPoints -= points;
   return true;
@@ -66,15 +57,13 @@ bool Customer::deductLoyaltyPoints(int points) {
 
 // add or deduct account credit
 void Customer::addAccountCredit(int cents) {
-  if (cents > 0) {
+  if (cents > 0)
     accountCreditCents += cents;
-  }
 }
 
 bool Customer::deductAccountCredit(int cents) {
-  if (cents < 0 || cents > accountCreditCents) {
+  if (cents < 0 || cents > accountCreditCents)
     return false;
-  }
 
   accountCreditCents -= cents;
   return true;

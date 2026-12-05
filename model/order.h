@@ -9,7 +9,6 @@
 #include <vector>
 
 class Customer;
-class OrderQueue;
 
 // order states used by current and historical orders
 enum class OrderStatus {
@@ -70,8 +69,7 @@ public:
   // credit received on cancellation (amount charged returned as account credit)
   int getAccountCreditReceivedCents() const;
 
-  // access when the customer collected the order; empty unless it was picked
-  // up through the cashier
+  // access when the customer collected the order; empty unless it was picked up
   QDateTime getPickedUpAt() const;
   QString getPickedUpAtDisplayString() const;
 
@@ -79,9 +77,6 @@ public:
   static bool areItemsValid(const std::vector<OrderItem>& items);
 
 private:
-  // only the class responsible for each status change may make it
-  friend class OrderQueue;
-  friend class PickupQueue;
   friend class OrderRepository;
   friend class DatabaseLoader;
 
@@ -91,13 +86,11 @@ private:
   // mark a completed order as picked up (cashier)
   bool markPickedUp(const QDateTime& pickedUpAt);
 
-  // cancel a paid online order that has not been picked up and record what was
-  // returned
+  // cancel a paid online order that has not been picked up and record what was returned
   bool cancel(const QDateTime& cancelledAt, int creditRefundedCents, int pointsReversed);
 
   // restore the saved cancellation and pickup details of an order
-  void setCancellationDetails(const QDateTime& cancelledAt, int creditRefundedCents,
-                              int pointsReversed);
+  void setCancellationDetails(const QDateTime& cancelledAt, int creditRefundedCents, int pointsReversed);
   void setPickedUpAt(const QDateTime& pickedUpAt);
 
   int orderNumber;

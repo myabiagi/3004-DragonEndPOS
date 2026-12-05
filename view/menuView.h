@@ -25,8 +25,7 @@ public:
   // clear the menu or add a category with its items
   void clearMenu();
   void clearStatusMessage();
-  void addCategory(const QString& categoryName,
-          const std::vector<std::shared_ptr<MenuItem>>& items);
+  void addCategory(const QString& categoryName, const std::vector<std::shared_ptr<MenuItem>>& items);
 
 signals:
   // request that an item be added to the customer's cart

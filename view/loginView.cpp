@@ -23,7 +23,7 @@ void LoginView::submit() {
   const QString input = ui->nameLineEdit->text().trimmed();
 
   if (input.isEmpty()) {
-    showError(tr("Please enter your full name, username, or staff ID."));
+    showError(tr("Please enter your username or ID."));
     return;
   }
 

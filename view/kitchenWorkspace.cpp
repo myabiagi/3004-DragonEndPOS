@@ -71,9 +71,8 @@ void KitchenWorkspace::refreshQueue() {
   }
 
   // preserve the selected order or select the front order if needed
-  if (selectedOrderNumber == -1 || !queueView->selectOrder(selectedOrderNumber)) {
+  if (selectedOrderNumber == -1 || !queueView->selectOrder(selectedOrderNumber))
     queueView->selectOrder(orders.front()->getOrderNumber());
-  }
 }
 
 void KitchenWorkspace::handleOrderSelected(int orderNumber) {
@@ -108,9 +107,8 @@ void KitchenWorkspace::handleCompleteRequested(int orderNumber) {
 
   QString message = result.message;
 
-  if (result.success) {
+  if (result.success)
     message = tr("Order #%1 is completed and ready for pick up.").arg(orderNumber);
-  }
 
   detailsView->showMessage(message, !result.success);
 }

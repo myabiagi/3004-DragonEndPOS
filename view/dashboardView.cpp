@@ -59,9 +59,8 @@ void DashboardView::showCurrentOrder(const std::shared_ptr<Order>& order) {
   }
 
   QString pointsEarned = tr("%1 points").arg(order->getLoyaltyPointsEarned());
-  if (order->getStatus() == OrderStatus::InProgress && order->getLoyaltyPointsEarned() > 0) {
+  if (order->getStatus() == OrderStatus::InProgress && order->getLoyaltyPointsEarned() > 0)
     pointsEarned += tr(" (added when the order is completed)");
-  }
 
   const QString html = tr(
     "<p style='font-size:15px'><b>Order #%1</b> &mdash; <b>%2</b></p>"
@@ -96,9 +95,8 @@ void DashboardView::showOrderHistory(const std::vector<std::shared_ptr<Order>>& 
   ui->historyTable->setRowCount(0);
 
   for (const std::shared_ptr<Order>& order : orders) {
-    if (order == nullptr) {
+    if (order == nullptr)
       continue;
-    }
 
     const int row = ui->historyTable->rowCount();
     ui->historyTable->insertRow(row);

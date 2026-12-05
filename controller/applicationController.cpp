@@ -5,8 +5,8 @@ ApplicationController::ApplicationController(SessionController& sessionControlle
       currentWorkspace(WorkspaceType::Login) {
 }
 
-bool ApplicationController::loginAndSelectWorkspace(const QString& nameOrUsername) {
-    if (!sessionController.login(nameOrUsername)) {
+bool ApplicationController::loginAndSelectWorkspace(const QString& usernameOrId) {
+    if (!sessionController.login(usernameOrId)) {
         currentWorkspace = WorkspaceType::Login;
         return false;
     }

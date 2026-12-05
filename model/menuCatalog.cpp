@@ -7,9 +7,8 @@ MenuCatalog::MenuCatalog()
 void MenuCatalog::setDataStore(DataStore* store) { dataStore = store; }
 
 bool MenuCatalog::addMenuItem(const std::shared_ptr<MenuItem>& item) {
-  if (item == nullptr || findById(item->getId()) != nullptr) {
+  if (item == nullptr || findById(item->getId()) != nullptr)
     return false;
-  }
 
   // store a valid menu item only if its id is not already used
   menuItems.push_back(item);
@@ -18,9 +17,8 @@ bool MenuCatalog::addMenuItem(const std::shared_ptr<MenuItem>& item) {
 
 std::shared_ptr<MenuItem> MenuCatalog::findById(int id) const {
   for (const std::shared_ptr<MenuItem>& item : menuItems) {
-    if (item->getId() == id) {
+    if (item->getId() == id)
       return item;
-    }
   }
 
   return nullptr;
@@ -29,14 +27,12 @@ std::shared_ptr<MenuItem> MenuCatalog::findById(int id) const {
 bool MenuCatalog::updatePrice(int menuItemId, int priceCents) {
   std::shared_ptr<MenuItem> item = findById(menuItemId);
 
-  if (item == nullptr || priceCents <= 0) {
+  if (item == nullptr || priceCents <= 0)
     return false;
-  }
 
   // save the new price before changing the model
-  if (dataStore != nullptr && !dataStore->saveMenuItemPrice(*item, priceCents)) {
+  if (dataStore != nullptr && !dataStore->saveMenuItemPrice(*item, priceCents))
     return false;
-  }
 
   return item->setPriceCents(priceCents);
 }
@@ -45,9 +41,8 @@ std::vector<std::shared_ptr<MenuItem>> MenuCatalog::getItemsByCategory(MenuCateg
   std::vector<std::shared_ptr<MenuItem>> matchingItems;
 
   for (const std::shared_ptr<MenuItem>& item : menuItems) {
-    if (item->getCategory() == category) {
+    if (item->getCategory() == category)
       matchingItems.push_back(item);
-    }
   }
 
   return matchingItems;

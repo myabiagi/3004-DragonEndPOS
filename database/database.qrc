@@ -1,5 +1,0 @@
-<RCC>
-  <qresource prefix="/database">
-    <file alias="dragonend_default.db">default/dragonend_default.db</file>
-  </qresource>
-</RCC>

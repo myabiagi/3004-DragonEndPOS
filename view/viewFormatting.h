@@ -13,9 +13,9 @@
 namespace ViewFormatting {
 
 // convert cents into a dollar amount for display
-inline QString money(int cents) {
+inline QString money(qint64 cents) {
   const QString sign = cents < 0 ? QStringLiteral("-") : QString();
-  const int absoluteCents = qAbs(cents);
+  const qint64 absoluteCents = qAbs(cents);
 
   return QStringLiteral("%1$%2.%3")
     .arg(sign)

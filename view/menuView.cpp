@@ -35,8 +35,7 @@ void MenuView::clearStatusMessage() {
   ui->statusLabel->clear();
 }
 
-void MenuView::addCategory(const QString& categoryName,
-             const std::vector<std::shared_ptr<MenuItem>>& items) {
+void MenuView::addCategory(const QString& categoryName, const std::vector<std::shared_ptr<MenuItem>>& items) {
   QTreeWidgetItem* categoryItem = new QTreeWidgetItem(ui->menuTree);
   categoryItem->setText(0, categoryName);
   categoryItem->setFlags(Qt::ItemIsEnabled); // headings cannot be added to the cart
@@ -46,9 +45,8 @@ void MenuView::addCategory(const QString& categoryName,
   categoryItem->setFont(0, headingFont);
 
   for (const std::shared_ptr<MenuItem>& menuItem : items) {
-    if (menuItem == nullptr) {
+    if (menuItem == nullptr)
       continue;
-    }
 
     QStringList ingredientNames;
     for (const IngredientRequirement& requirement : menuItem->getIngredientRequirements()) {

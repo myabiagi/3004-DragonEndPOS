@@ -19,8 +19,7 @@ public:
     explicit ApplicationController(SessionController& sessionController);
 
     // identify the user, then choose the matching workspace
-    // returns false if the name/username is not found
-    bool loginAndSelectWorkspace(const QString& nameOrUsername);
+    bool loginAndSelectWorkspace(const QString& usernameOrId);
 
     // clear the session and return to the startup form
     void logoutToLogin();

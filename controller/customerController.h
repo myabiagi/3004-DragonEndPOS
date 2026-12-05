@@ -20,9 +20,7 @@ struct ProfileUpdateResult {
 class CustomerController {
 public:
   // use the existing session, menu and order storage
-  CustomerController(SessionController& sessionController,
-                     MenuCatalog& menuCatalog,
-                     OrderRepository& orderRepository);
+  CustomerController(SessionController& sessionController, MenuCatalog& menuCatalog, OrderRepository& orderRepository);
 
   // retrieve the currently logged-in customer
   std::shared_ptr<Customer> getCurrentCustomer() const;
@@ -40,9 +38,6 @@ public:
   ProfileUpdateResult updateHomeAddress(const QString& homeAddress);
 
 private:
-  // save the customer's contact details, if the app has a data store
-  bool saveContact(const Customer& customer);
-
   SessionController& sessionController;
   MenuCatalog& menuCatalog;
   OrderRepository& orderRepository;

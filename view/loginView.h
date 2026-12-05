@@ -10,7 +10,7 @@ namespace Ui {
 }
 QT_END_NAMESPACE
 
-// collects a full name, username, or staff ID for identification
+// collects a username or customer loyalty number/staff ID for identification
 class LoginView : public QWidget {
   Q_OBJECT
 

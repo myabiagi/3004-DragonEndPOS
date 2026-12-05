@@ -11,8 +11,12 @@ public:
     // use the application's existing user directory
     explicit SessionController(UserDirectory& userDirectory);
 
-    // identify a user by their name or username
-    bool login(const QString& nameOrUsername);
+    // identify a user by username or id
+    bool login(const QString& usernameOrId);
+
+    // request updates to the active customer through the user directory
+    bool updateCustomerEmail(const QString& email);
+    bool updateCustomerHomeAddress(const QString& homeAddress);
 
     // end the current user session
     void logout();

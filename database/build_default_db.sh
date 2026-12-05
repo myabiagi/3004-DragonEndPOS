@@ -1,12 +1,6 @@
 #!/usr/bin/env bash
-# rebuild the pre-populated database files from schema.sql and seed.sql.
-#
-#   default/dragonend_default.db  clean copy built into the program; the app
-#                                 copies it when dragonend.db is missing
-#   dragonend.db                  the live database the app reads and writes
-#
-# run this after changing schema.sql or seed.sql. it replaces dragonend.db,
-# so any orders or edits saved in it are lost. needs the sqlite3 command.
+# rebuild the pre-populated source database from schema.sql and seed.sql.
+# the runtime database in the build directory is not touched.
 set -euo pipefail
 
 cd "$(dirname "$0")"
@@ -16,21 +10,22 @@ if ! command -v sqlite3 >/dev/null 2>&1; then
   exit 1
 fi
 
-mkdir -p default
 temp="$(mktemp "${TMPDIR:-/tmp}/dragonend.XXXXXX")"
 trap 'rm -f "$temp"' EXIT
 
-# build into a temporary file so a failed script never leaves a half-made database
 sqlite3 -bail "$temp" <<SQL
 PRAGMA foreign_keys = ON;
 .read schema.sql
 .read seed.sql
-PRAGMA foreign_key_check;
-PRAGMA integrity_check;
 SQL
 
-cp "$temp" default/dragonend_default.db
-cp "$temp" dragonend.db
-chmod 644 default/dragonend_default.db dragonend.db
+if [ "$(sqlite3 "$temp" 'PRAGMA integrity_check')" != "ok" ] ||
+   [ -n "$(sqlite3 "$temp" 'PRAGMA foreign_key_check')" ]; then
+  echo "database integrity checks failed" >&2
+  exit 1
+fi
 
-echo "built default/dragonend_default.db and dragonend.db (schema version $(sqlite3 dragonend.db 'PRAGMA user_version'))"
+cp "$temp" ../dragonEndPOS.sqlite3
+chmod 644 ../dragonEndPOS.sqlite3
+
+echo "built dragonEndPOS.sqlite3 (schema version $(sqlite3 ../dragonEndPOS.sqlite3 'PRAGMA user_version'))"

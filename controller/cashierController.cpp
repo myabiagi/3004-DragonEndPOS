@@ -1,6 +1,6 @@
 #include "cashierController.h"
 
-#include <QDateTime>
+#include "dateFormat.h"
 
 CashierController::CashierController(PickupQueue& pickupQueue)
   : pickupQueue(pickupQueue) {
@@ -17,7 +17,7 @@ std::shared_ptr<Order> CashierController::getOrderDetails(int orderNumber) const
 CashierActionResult CashierController::markOrderPickedUp(int orderNumber) {
   CashierActionResult result;
 
-  PickupStatus status = pickupQueue.markPickedUp(orderNumber, QDateTime::currentDateTime());
+  PickupStatus status = pickupQueue.markPickedUp(orderNumber, DateFormat::currentMinute());
 
   switch (status) {
     case PickupStatus::PickedUp:

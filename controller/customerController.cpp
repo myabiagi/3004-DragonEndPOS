@@ -1,26 +1,14 @@
 #include "customerController.h"
 
-CustomerController::CustomerController(SessionController& sessionController,
-                                       MenuCatalog& menuCatalog,
-                                       OrderRepository& orderRepository)
-  : sessionController(sessionController),
-    menuCatalog(menuCatalog),
-    orderRepository(orderRepository) {
-}
-
-bool CustomerController::saveContact(const Customer& customer) {
-  // the order repository holds the application's data store, if there is one
-  DataStore* dataStore = orderRepository.getDataStore();
-
-  return dataStore == nullptr || dataStore->saveCustomerContact(customer);
+CustomerController::CustomerController(SessionController& sessionController, MenuCatalog& menuCatalog, OrderRepository& orderRepository)
+  : sessionController(sessionController), menuCatalog(menuCatalog), orderRepository(orderRepository) {
 }
 
 std::shared_ptr<Customer> CustomerController::getCurrentCustomer() const {
   std::shared_ptr<User> currentUser = sessionController.getCurrentUser();
 
-  if (currentUser == nullptr) {
+  if (currentUser == nullptr)
     return nullptr;
-  }
 
   // check whether the active user is a customer
   return std::dynamic_pointer_cast<Customer>(currentUser);
@@ -37,9 +25,8 @@ std::vector<std::shared_ptr<MenuItem>> CustomerController::getMenuItemsByCategor
 std::shared_ptr<Order> CustomerController::getCurrentOrder() const {
   std::shared_ptr<Customer> customer = getCurrentCustomer();
 
-  if (customer == nullptr) {
+  if (customer == nullptr)
     return nullptr;
-  }
 
   return orderRepository.getCurrentOrder(customer->getUsername());
 }
@@ -63,17 +50,12 @@ ProfileUpdateResult CustomerController::updateEmail(const QString& email) {
     return result;
   }
 
-  // the customer model validates and updates its own email
-  QString previousEmail = customer->getEmail();
-
-  if (!customer->setEmail(email)) {
+  if (email.trimmed().isEmpty()) {
     result.message = "Email address cannot be empty.";
     return result;
   }
 
-  // keep the old email if the change cannot be saved
-  if (!saveContact(*customer)) {
-    customer->setEmail(previousEmail);
+  if (!sessionController.updateCustomerEmail(email)) {
     result.message = "Email address could not be saved. Please try again.";
     return result;
   }
@@ -92,17 +74,12 @@ ProfileUpdateResult CustomerController::updateHomeAddress(const QString& homeAdd
     return result;
   }
 
-  // the customer model validates and updates its own home address
-  QString previousAddress = customer->getHomeAddress();
-
-  if (!customer->setHomeAddress(homeAddress)) {
+  if (homeAddress.trimmed().isEmpty()) {
     result.message = "Home address cannot be empty.";
     return result;
   }
 
-  // keep the old address if the change cannot be saved
-  if (!saveContact(*customer)) {
-    customer->setHomeAddress(previousAddress);
+  if (!sessionController.updateCustomerHomeAddress(homeAddress)) {
     result.message = "Home address could not be saved. Please try again.";
     return result;
   }
@@ -111,4 +88,3 @@ ProfileUpdateResult CustomerController::updateHomeAddress(const QString& homeAdd
   result.message = "Home address updated.";
   return result;
 }
-

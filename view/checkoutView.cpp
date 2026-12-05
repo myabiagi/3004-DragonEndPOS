@@ -7,6 +7,7 @@
 #include <QHeaderView>
 #include <QSignalBlocker>
 #include <QTableWidgetItem>
+#include <limits>
 
 namespace {
   enum CartColumn {
@@ -31,11 +32,15 @@ CheckoutView::~CheckoutView() {
 }
 
 void CheckoutView::addItem(const std::shared_ptr<MenuItem>& item, int quantity) {
-  if (item == nullptr || quantity <= 0) {
+  if (item == nullptr || quantity <= 0)
     return;
-  }
 
   ui->messageLabel->clear();
+
+  if (quantity > std::numeric_limits<int>::max() - getCartItemCount()) {
+    showMessage(tr("The cart contains too many items."), true);
+    return;
+  }
 
   // increase the quantity if the item is already in the cart
   for (std::size_t i = 0; i < cartLines.size(); ++i) {
@@ -69,7 +74,7 @@ void CheckoutView::updateRow(int row) {
   const int unitPrice = ui->cartTable->item(row, UnitPriceColumn)->data(UnitPriceCentsRole).toInt();
 
   ui->cartTable->item(row, QuantityColumn)->setText(QString::number(quantity));
-  ui->cartTable->item(row, LineTotalColumn)->setText(ViewFormatting::money(unitPrice * quantity));
+  ui->cartTable->item(row, LineTotalColumn)->setText(ViewFormatting::money(static_cast<qint64>(unitPrice) * quantity));
 }
 
 std::vector<std::pair<int, int>> CheckoutView::getCartLines() const {
@@ -148,7 +153,10 @@ void CheckoutView::showPriceBreakdown(const PriceBreakdown& price) {
     ui->pointsNoteLabel->clear();
   }
 
-  ui->placeOrderButton->setEnabled(!cartLines.empty());
+  ui->placeOrderButton->setEnabled(!cartLines.empty() && price.valid);
+
+  if (!cartLines.empty() && !price.valid)
+    showMessage(tr("The order could not be calculated. Adjust your cart and try again."), true);
 }
 
 void CheckoutView::showMessage(const QString& message, bool isError) {

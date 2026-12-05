@@ -9,11 +9,8 @@
 #include "staffWorkspace.h"
 #include "viewFormatting.h"
 
-MainWindow::MainWindow(ApplicationController& applicationController,
-                       CustomerController& customerController,
-                       OrderController& orderController,
-                       KitchenController& kitchenController,
-                       QWidget* parent)
+MainWindow::MainWindow(ApplicationController& applicationController, CustomerController& customerController,
+                       OrderController& orderController, KitchenController& kitchenController, QWidget* parent)
   : QMainWindow(parent),
     ui(new Ui::MainWindow),
     applicationController(applicationController),
@@ -59,7 +56,7 @@ MainWindow::~MainWindow() {
 void MainWindow::handleLoginRequested(const QString& nameOrUsername) {
   // the application controller identifies the user and selects their workspace
   if (!applicationController.loginAndSelectWorkspace(nameOrUsername)) {
-    loginView->showError(tr("No user was found with that name, username, or staff ID."));
+    loginView->showError(tr("No user was found with that username or ID."));
     return;
   }
 
@@ -76,9 +73,8 @@ bool MainWindow::showWorkspaceForCurrentUser() {
   std::shared_ptr<User> user = applicationController.getCurrentUser();
   UserRole role;
 
-  if (user == nullptr || !applicationController.getCurrentUserRole(role)) {
+  if (user == nullptr || !applicationController.getCurrentUserRole(role))
     return false;
-  }
 
   const QString roleText = ViewFormatting::roleName(role);
 

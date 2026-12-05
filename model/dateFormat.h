@@ -23,7 +23,12 @@ inline QString dateTimeToText(const QDateTime& dateTime) {
 
 // returns an invalid QDateTime when the text is not YYYY-MM-DD:HH:MM
 inline QDateTime dateTimeFromText(const QString& text) {
-  return QDateTime::fromString(text, dateTimePattern());
+  QDateTime dateTime = QDateTime::fromString(text, dateTimePattern());
+
+  if (!dateTime.isValid() || dateTimeToText(dateTime) != text)
+    return QDateTime();
+
+  return dateTime;
 }
 
 // the current time without seconds, so it matches what is saved

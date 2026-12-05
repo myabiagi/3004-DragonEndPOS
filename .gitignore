@@ -71,5 +71,7 @@ vcpkg_installed/
 Testing/
 .cache/
 
-# sqlite journal left behind if the program stops mid-transaction
-database/*.db-journal
+# sqlite journal and temporary database sidecar files
+*.sqlite3-journal
+*.sqlite3-wal
+*.sqlite3-shm
