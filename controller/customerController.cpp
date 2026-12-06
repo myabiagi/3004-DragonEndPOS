@@ -1,15 +1,11 @@
 #include "customerController.h"
 
-CustomerController::CustomerController(SessionController& sessionController, MenuCatalog& menuCatalog, OrderRepository& orderRepository)
-  : sessionController(sessionController), menuCatalog(menuCatalog), orderRepository(orderRepository) {
+CustomerController::CustomerController(SessionController& sessionController, MenuCatalog& menuCatalog)
+  : sessionController(sessionController), menuCatalog(menuCatalog) {
 }
 
 std::shared_ptr<Customer> CustomerController::getCurrentCustomer() const {
   return sessionController.getCurrentCustomer();
-}
-
-const std::vector<std::shared_ptr<MenuItem>>& CustomerController::getMenuItems() const {
-  return menuCatalog.getAllItems();
 }
 
 std::vector<std::shared_ptr<MenuItem>> CustomerController::getMenuItemsByCategory(MenuCategory category) const {
@@ -18,25 +14,6 @@ std::vector<std::shared_ptr<MenuItem>> CustomerController::getMenuItemsByCategor
 
 std::shared_ptr<MenuItem> CustomerController::findMenuItem(int menuItemId) const {
   return menuCatalog.findById(menuItemId);
-}
-
-std::shared_ptr<Order> CustomerController::getCurrentOrder() const {
-  std::shared_ptr<Customer> customer = getCurrentCustomer();
-
-  if (customer == nullptr)
-    return nullptr;
-
-  return orderRepository.getCurrentOrder(customer->getUsername());
-}
-
-std::vector<std::shared_ptr<Order>> CustomerController::getOrderHistory() const {
-  std::shared_ptr<Customer> customer = getCurrentCustomer();
-
-  if (customer == nullptr) {
-    return {};
-  }
-
-  return orderRepository.getOrderHistory(customer->getUsername());
 }
 
 ProfileUpdateResult CustomerController::updateEmail(const QString& email) {

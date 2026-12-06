@@ -67,8 +67,8 @@ int main(int argc, char *argv[]) {
     // create controllers using the shared model objects
     SessionController sessionController(users);
     ApplicationController applicationController(sessionController);
-    CustomerController customerController(sessionController, menu, orders);
-    OrderController orderController(sessionController, orders, pricingService);
+    CustomerController customerController(sessionController, menu);
+    OrderController orderController(sessionController, menu, orders, pricingService);
     KitchenController kitchenController(orderQueue);
     CashierController cashierController(pickupQueue);
     ManagerController managerController(menu);

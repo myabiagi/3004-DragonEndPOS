@@ -2,6 +2,7 @@
 #define ORDERCONTROLLER_H
 
 #include "customer.h"
+#include "menuCatalog.h"
 #include "orderRepository.h"
 #include "pricingService.h"
 #include "sessionController.h"
@@ -27,18 +28,20 @@ struct OrderCancellationResult {
 
 class OrderController {
 public:
-  // use the existing session, order repository and pricing service
-  OrderController(SessionController& sessionController, OrderRepository& orderRepository, PricingService& pricingService);
+  // use the existing session, menu, order repository and pricing service
+  OrderController(SessionController& sessionController, MenuCatalog& menuCatalog, OrderRepository& orderRepository, PricingService& pricingService);
+
+  // retrieve the customer's current and historical orders
+  std::shared_ptr<Order> getCurrentOrder() const;
+  std::vector<std::shared_ptr<Order>> getOrderHistory() const;
 
   // calculate checkout values without placing an order
   PriceBreakdown previewOnlineOrder(const std::vector<std::pair<int, int>>& cartLines,
-                                    const std::vector<std::shared_ptr<MenuItem>>& menuItems,
                                     int requestedLoyaltyPoints,
                                     int requestedAccountCreditCents) const;
 
   // submit an online order for the active customer
   OrderPlacementResult placeOnlineOrder(const std::vector<std::pair<int, int>>& cartLines,
-                                        const std::vector<std::shared_ptr<MenuItem>>& menuItems,
                                         int requestedLoyaltyPoints,
                                         int requestedAccountCreditCents);
 
@@ -47,10 +50,10 @@ public:
 
 private:
   // convert cart entries into order items using the existing menu
-  std::vector<OrderItem> buildOrderItems(const std::vector<std::pair<int, int>>& cartLines,
-                                         const std::vector<std::shared_ptr<MenuItem>>& menuItems) const;
+  std::vector<OrderItem> buildOrderItems(const std::vector<std::pair<int, int>>& cartLines) const;
 
   SessionController& sessionController;
+  MenuCatalog& menuCatalog;
   OrderRepository& orderRepository;
   PricingService& pricingService;
 };

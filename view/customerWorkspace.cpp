@@ -123,8 +123,8 @@ void CustomerWorkspace::refreshCustomerData() {
   checkoutView->setAvailableBalances(customer->getLoyaltyPoints(), customer->getAccountCreditCents());
 
   dashboardView->showCustomer(customer);
-  dashboardView->showCurrentOrder(customerController.getCurrentOrder());
-  dashboardView->showOrderHistory(customerController.getOrderHistory());
+  dashboardView->showCurrentOrder(orderController.getCurrentOrder());
+  dashboardView->showOrderHistory(orderController.getOrderHistory());
 }
 
 void CustomerWorkspace::handleAddToCart(int menuItemId, int quantity) {
@@ -140,7 +140,6 @@ void CustomerWorkspace::refreshCheckoutPreview() {
   // OrderController -> PricingService calculates every number shown at checkout
   PriceBreakdown price = orderController.previewOnlineOrder(
     checkoutView->getCartLines(),
-    customerController.getMenuItems(),
     checkoutView->getRequestedLoyaltyPoints(),
     checkoutView->getRequestedAccountCreditCents());
 
@@ -151,7 +150,6 @@ void CustomerWorkspace::refreshCheckoutPreview() {
 void CustomerWorkspace::handlePlaceOrder() {
   OrderPlacementResult result = orderController.placeOnlineOrder(
     checkoutView->getCartLines(),
-    customerController.getMenuItems(),
     checkoutView->getRequestedLoyaltyPoints(),
     checkoutView->getRequestedAccountCreditCents());
 

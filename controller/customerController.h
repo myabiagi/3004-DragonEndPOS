@@ -4,8 +4,6 @@
 #include "sessionController.h"
 #include "customer.h"
 #include "menuCatalog.h"
-#include "order.h"
-#include "orderRepository.h"
 
 #include <QString>
 #include <memory>
@@ -19,20 +17,15 @@ struct ProfileUpdateResult {
 
 class CustomerController {
 public:
-  // use the existing session, menu and order storage
-  CustomerController(SessionController& sessionController, MenuCatalog& menuCatalog, OrderRepository& orderRepository);
+  // use the existing session and menu
+  CustomerController(SessionController& sessionController, MenuCatalog& menuCatalog);
 
   // retrieve the currently logged-in customer
   std::shared_ptr<Customer> getCurrentCustomer() const;
 
   // retrieve the cafe menu
-  const std::vector<std::shared_ptr<MenuItem>>& getMenuItems() const;
   std::vector<std::shared_ptr<MenuItem>> getMenuItemsByCategory(MenuCategory category) const;
   std::shared_ptr<MenuItem> findMenuItem(int menuItemId) const;
-
-  // retrieve the customer's current and historical orders
-  std::shared_ptr<Order> getCurrentOrder() const;
-  std::vector<std::shared_ptr<Order>> getOrderHistory() const;
 
   // request updates to the customer's editable information
   ProfileUpdateResult updateEmail(const QString& email);
@@ -41,7 +34,6 @@ public:
 private:
   SessionController& sessionController;
   MenuCatalog& menuCatalog;
-  OrderRepository& orderRepository;
 };
 
 #endif

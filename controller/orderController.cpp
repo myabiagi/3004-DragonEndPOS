@@ -2,14 +2,33 @@
 
 #include "dateFormat.h"
 
-OrderController::OrderController(SessionController& sessionController, OrderRepository& orderRepository, PricingService& pricingService)
+OrderController::OrderController(SessionController& sessionController, MenuCatalog& menuCatalog, OrderRepository& orderRepository, PricingService& pricingService)
   : sessionController(sessionController),
+    menuCatalog(menuCatalog),
     orderRepository(orderRepository),
     pricingService(pricingService) {
 }
 
+std::shared_ptr<Order> OrderController::getCurrentOrder() const {
+  std::shared_ptr<Customer> customer = sessionController.getCurrentCustomer();
+
+  if (customer == nullptr)
+    return nullptr;
+
+  return orderRepository.getCurrentOrder(customer->getUsername());
+}
+
+std::vector<std::shared_ptr<Order>> OrderController::getOrderHistory() const {
+  std::shared_ptr<Customer> customer = sessionController.getCurrentCustomer();
+
+  if (customer == nullptr) {
+    return {};
+  }
+
+  return orderRepository.getOrderHistory(customer->getUsername());
+}
+
 PriceBreakdown OrderController::previewOnlineOrder(const std::vector<std::pair<int, int>>& cartLines,
-                                                   const std::vector<std::shared_ptr<MenuItem>>& menuItems,
                                                    int requestedLoyaltyPoints,
                                                    int requestedAccountCreditCents) const {
   std::shared_ptr<Customer> customer = sessionController.getCurrentCustomer();
@@ -17,14 +36,13 @@ PriceBreakdown OrderController::previewOnlineOrder(const std::vector<std::pair<i
   if (customer == nullptr)
     return PriceBreakdown();
 
-  std::vector<OrderItem> items = buildOrderItems(cartLines, menuItems);
+  std::vector<OrderItem> items = buildOrderItems(cartLines);
 
   return pricingService.calculate(items, requestedLoyaltyPoints, requestedAccountCreditCents,
                                   customer->getLoyaltyPoints(), customer->getAccountCreditCents());
 }
 
 OrderPlacementResult OrderController::placeOnlineOrder(const std::vector<std::pair<int, int>>& cartLines,
-                                                       const std::vector<std::shared_ptr<MenuItem>>& menuItems,
                                                        int requestedLoyaltyPoints,
                                                        int requestedAccountCreditCents) {
   OrderPlacementResult result;
@@ -41,7 +59,7 @@ OrderPlacementResult OrderController::placeOnlineOrder(const std::vector<std::pa
     return result;
   }
 
-  std::vector<OrderItem> items = buildOrderItems(cartLines, menuItems);
+  std::vector<OrderItem> items = buildOrderItems(cartLines);
 
   if (items.empty()) {
     result.message = "The order must contain at least one item.";
@@ -131,8 +149,7 @@ OrderCancellationResult OrderController::cancelCurrentOnlineOrder() {
   return result;
 }
 
-std::vector<OrderItem> OrderController::buildOrderItems(const std::vector<std::pair<int, int>>& cartLines,
-                                                        const std::vector<std::shared_ptr<MenuItem>>& menuItems) const {
+std::vector<OrderItem> OrderController::buildOrderItems(const std::vector<std::pair<int, int>>& cartLines) const {
   std::vector<OrderItem> items;
 
   for (const std::pair<int, int>& line : cartLines) {
@@ -140,12 +157,10 @@ std::vector<OrderItem> OrderController::buildOrderItems(const std::vector<std::p
       continue;
 
     // only build items from real catalogue entries
-    for (const std::shared_ptr<MenuItem>& menuItem : menuItems) {
-      if (menuItem != nullptr && menuItem->getId() == line.first) {
-        items.push_back(OrderItem(menuItem, line.second));
-        break;
-      }
-    }
+    std::shared_ptr<MenuItem> menuItem = menuCatalog.findById(line.first);
+
+    if (menuItem != nullptr)
+      items.push_back(OrderItem(menuItem, line.second));
   }
 
   return items;
