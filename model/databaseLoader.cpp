@@ -266,8 +266,8 @@ bool DatabaseLoader::loadOrders(const QSqlDatabase& db, UserDirectory& users, Me
       order->setPickedUpAt(pickedUpAt);
     }
 
-    // addOrder also moves the next order number past the saved ones
-    if (!orders.addOrder(order)) {
+    // restoreOrder also moves the next order number past the saved ones
+    if (!orders.restoreOrder(order)) {
       errorMessage = QStringLiteral("Order %1 could not be added.").arg(orderNumber);
       return false;
     }

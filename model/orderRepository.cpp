@@ -5,11 +5,23 @@
 #include <limits>
 #include <QtGlobal>
 
+// initialization and database restoration
+
 OrderRepository::OrderRepository()
   : nextOrderNumber(1), dataStore(nullptr) {
 }
 
 void OrderRepository::setDataStore(DataStore* store) { dataStore = store; }
+
+bool OrderRepository::restoreOrder(const std::shared_ptr<Order>& order) {
+  if (!canAddOrder(order))
+    return false;
+
+  storeOrder(order);
+  return true;
+}
+
+// order validation and storage
 
 bool OrderRepository::canAddOrder(const std::shared_ptr<Order>& order) const {
   if (order == nullptr || order->getOrderNumber() <= 0 ||
@@ -32,13 +44,7 @@ void OrderRepository::storeOrder(const std::shared_ptr<Order>& order) {
     nextOrderNumber = order->getOrderNumber() + 1;
 }
 
-bool OrderRepository::addOrder(const std::shared_ptr<Order>& order) {
-  if (!canAddOrder(order))
-    return false;
-
-  storeOrder(order);
-  return true;
-}
+// order lifecycle operations
 
 bool OrderRepository::addOnlineOrder(const std::shared_ptr<Order>& order) {
   if (!canAddOrder(order) || order->getSource() != OrderSource::Online ||
@@ -54,10 +60,9 @@ bool OrderRepository::addOnlineOrder(const std::shared_ptr<Order>& order) {
       creditUsed > customer->getAccountCreditCents())
     return false;
 
-
   orders.reserve(orders.size() + 1);
 
-  if (dataStore != nullptr &&
+  if (dataStore == nullptr ||
       !dataStore->saveNewOrder(*order, customer->getLoyaltyPoints() - pointsUsed, customer->getAccountCreditCents() - creditUsed))
     return false;
 
@@ -83,7 +88,7 @@ bool OrderRepository::completeOrder(int orderNumber) {
 
   int pointsAfter = customer->getLoyaltyPoints() + earned;
 
-  if (dataStore != nullptr && !dataStore->saveCompletedOrder(*order, pointsAfter))
+  if (dataStore == nullptr || !dataStore->saveCompletedOrder(*order, pointsAfter))
     return false;
 
   // the new status automatically moves the order to the pickup queue
@@ -99,7 +104,7 @@ bool OrderRepository::markOrderPickedUp(int orderNumber, const QDateTime& picked
       order->getStatus() != OrderStatus::Completed || !pickedUpAt.isValid())
     return false;
 
-  if (dataStore != nullptr && !dataStore->savePickedUpOrder(*order, pickedUpAt))
+  if (dataStore == nullptr || !dataStore->savePickedUpOrder(*order, pickedUpAt))
     return false;
 
   order->markPickedUp(pickedUpAt);
@@ -135,7 +140,7 @@ bool OrderRepository::cancelCurrentOnlineOrder(const QString& customerUsername, 
   if (pointsAfter < 0 || restoredPoints > maximum || creditAfter > maximum)
     return false;
 
-  if (dataStore != nullptr &&
+  if (dataStore == nullptr ||
       !dataStore->saveCancelledOrder(*order, cancelledAt, static_cast<int>(creditRefunded),
                                      pointsReversed, static_cast<int>(pointsAfter),
                                      static_cast<int>(creditAfter)))
@@ -147,6 +152,8 @@ bool OrderRepository::cancelCurrentOnlineOrder(const QString& customerUsername, 
   customer->addAccountCredit(static_cast<int>(creditRefunded));
   return true;
 }
+
+// order queries
 
 std::shared_ptr<Order> OrderRepository::findByOrderNumber(int orderNumber) const {
   for (const std::shared_ptr<Order>& order : orders) {
@@ -198,6 +205,12 @@ std::vector<std::shared_ptr<Order>> OrderRepository::getOrderHistory(const QStri
   return history;
 }
 
+const std::vector<std::shared_ptr<Order>>& OrderRepository::getAllOrders() const {
+  return orders;
+}
+
+// order management
+
 bool OrderRepository::hasCurrentOrder(const QString& customerUsername) const {
   return getCurrentOrder(customerUsername) != nullptr;
 }
@@ -209,8 +222,4 @@ int OrderRepository::generateOrderNumber() {
   int generatedNumber = nextOrderNumber;
   nextOrderNumber++;
   return generatedNumber;
-}
-
-const std::vector<std::shared_ptr<Order>>& OrderRepository::getAllOrders() const {
-  return orders;
 }

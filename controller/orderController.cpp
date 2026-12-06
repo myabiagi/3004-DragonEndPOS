@@ -8,21 +8,27 @@ OrderController::OrderController(SessionController& sessionController, OrderRepo
     pricingService(pricingService) {
 }
 
-PriceBreakdown OrderController::previewOnlineOrder(const std::vector<OrderItem>& items, int requestedLoyaltyPoints, int requestedAccountCreditCents) const {
-  std::shared_ptr<Customer> customer = getCurrentCustomer();
+PriceBreakdown OrderController::previewOnlineOrder(const std::vector<std::pair<int, int>>& cartLines,
+                                                   const std::vector<std::shared_ptr<MenuItem>>& menuItems,
+                                                   int requestedLoyaltyPoints,
+                                                   int requestedAccountCreditCents) const {
+  std::shared_ptr<Customer> customer = sessionController.getCurrentCustomer();
 
   if (customer == nullptr)
     return PriceBreakdown();
+
+  std::vector<OrderItem> items = buildOrderItems(cartLines, menuItems);
 
   return pricingService.calculate(items, requestedLoyaltyPoints, requestedAccountCreditCents,
                                   customer->getLoyaltyPoints(), customer->getAccountCreditCents());
 }
 
-OrderPlacementResult OrderController::placeOnlineOrder(const std::vector<OrderItem>& items,
+OrderPlacementResult OrderController::placeOnlineOrder(const std::vector<std::pair<int, int>>& cartLines,
+                                                       const std::vector<std::shared_ptr<MenuItem>>& menuItems,
                                                        int requestedLoyaltyPoints,
                                                        int requestedAccountCreditCents) {
   OrderPlacementResult result;
-  std::shared_ptr<Customer> customer = getCurrentCustomer();
+  std::shared_ptr<Customer> customer = sessionController.getCurrentCustomer();
 
   if (customer == nullptr) {
     result.message = "A customer must be logged in.";
@@ -34,6 +40,8 @@ OrderPlacementResult OrderController::placeOnlineOrder(const std::vector<OrderIt
     result.message = "Only one order can be placed at a time";
     return result;
   }
+
+  std::vector<OrderItem> items = buildOrderItems(cartLines, menuItems);
 
   if (items.empty()) {
     result.message = "The order must contain at least one item.";
@@ -85,7 +93,7 @@ OrderPlacementResult OrderController::placeOnlineOrder(const std::vector<OrderIt
 
 OrderCancellationResult OrderController::cancelCurrentOnlineOrder() {
   OrderCancellationResult result;
-  std::shared_ptr<Customer> customer = getCurrentCustomer();
+  std::shared_ptr<Customer> customer = sessionController.getCurrentCustomer();
 
   if (customer == nullptr) {
     result.message = "A customer must be logged in.";
@@ -123,11 +131,22 @@ OrderCancellationResult OrderController::cancelCurrentOnlineOrder() {
   return result;
 }
 
-std::shared_ptr<Customer> OrderController::getCurrentCustomer() const {
-  std::shared_ptr<User> currentUser = sessionController.getCurrentUser();
+std::vector<OrderItem> OrderController::buildOrderItems(const std::vector<std::pair<int, int>>& cartLines,
+                                                        const std::vector<std::shared_ptr<MenuItem>>& menuItems) const {
+  std::vector<OrderItem> items;
 
-  if (currentUser == nullptr)
-    return nullptr;
+  for (const std::pair<int, int>& line : cartLines) {
+    if (line.second <= 0)
+      continue;
 
-  return std::dynamic_pointer_cast<Customer>(currentUser);
+    // only build items from real catalogue entries
+    for (const std::shared_ptr<MenuItem>& menuItem : menuItems) {
+      if (menuItem != nullptr && menuItem->getId() == line.first) {
+        items.push_back(OrderItem(menuItem, line.second));
+        break;
+      }
+    }
+  }
+
+  return items;
 }

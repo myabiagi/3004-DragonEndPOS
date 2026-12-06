@@ -27,6 +27,9 @@ public:
     // return the currently logged-in user
     std::shared_ptr<User> getCurrentUser() const;
 
+    // return the currently logged-in customer
+    std::shared_ptr<Customer> getCurrentCustomer() const;
+
     // retrieve the active user's role
     bool getCurrentUserRole(UserRole& role) const;
 

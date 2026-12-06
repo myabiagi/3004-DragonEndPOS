@@ -8,6 +8,7 @@
 
 #include <QString>
 #include <memory>
+#include <utility>
 #include <vector>
 
 // result of an online order submission
@@ -27,17 +28,17 @@ struct OrderCancellationResult {
 class OrderController {
 public:
   // use the existing session, order repository and pricing service
-  OrderController(SessionController& sessionController,
-                  OrderRepository& orderRepository,
-                  PricingService& pricingService);
+  OrderController(SessionController& sessionController, OrderRepository& orderRepository, PricingService& pricingService);
 
   // calculate checkout values without placing an order
-  PriceBreakdown previewOnlineOrder(const std::vector<OrderItem>& items,
+  PriceBreakdown previewOnlineOrder(const std::vector<std::pair<int, int>>& cartLines,
+                                    const std::vector<std::shared_ptr<MenuItem>>& menuItems,
                                     int requestedLoyaltyPoints,
                                     int requestedAccountCreditCents) const;
 
   // submit an online order for the active customer
-  OrderPlacementResult placeOnlineOrder(const std::vector<OrderItem>& items,
+  OrderPlacementResult placeOnlineOrder(const std::vector<std::pair<int, int>>& cartLines,
+                                        const std::vector<std::shared_ptr<MenuItem>>& menuItems,
                                         int requestedLoyaltyPoints,
                                         int requestedAccountCreditCents);
 
@@ -45,8 +46,9 @@ public:
   OrderCancellationResult cancelCurrentOnlineOrder();
 
 private:
-  // retrieve the active user as a customer
-  std::shared_ptr<Customer> getCurrentCustomer() const;
+  // convert cart entries into order items using the existing menu
+  std::vector<OrderItem> buildOrderItems(const std::vector<std::pair<int, int>>& cartLines,
+                                         const std::vector<std::shared_ptr<MenuItem>>& menuItems) const;
 
   SessionController& sessionController;
   OrderRepository& orderRepository;
