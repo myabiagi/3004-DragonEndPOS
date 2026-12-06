@@ -31,7 +31,7 @@ bool MenuCatalog::updatePrice(int menuItemId, int priceCents) {
     return false;
 
   // save the new price before changing the model
-  if (dataStore != nullptr && !dataStore->saveMenuItemPrice(*item, priceCents))
+  if (dataStore == nullptr || !dataStore->saveMenuItemPrice(*item, priceCents))
     return false;
 
   return item->setPriceCents(priceCents);

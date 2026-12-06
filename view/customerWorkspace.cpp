@@ -13,6 +13,8 @@
 #include <QTabBar>
 #include <QTimer>
 
+#include <memory>
+
 CustomerWorkspace::CustomerWorkspace(CustomerController& customerController, OrderController& orderController, QWidget* parent)
   : QWidget(parent),
     ui(new Ui::CustomerWorkspace),
@@ -126,7 +128,7 @@ void CustomerWorkspace::refreshCustomerData() {
 }
 
 void CustomerWorkspace::handleAddToCart(int menuItemId, int quantity) {
-  std::shared_ptr<MenuItem> item = findMenuItem(menuItemId);
+  std::shared_ptr<MenuItem> item = customerController.findMenuItem(menuItemId);
 
   if (item == nullptr)
     return;
@@ -137,7 +139,8 @@ void CustomerWorkspace::handleAddToCart(int menuItemId, int quantity) {
 void CustomerWorkspace::refreshCheckoutPreview() {
   // OrderController -> PricingService calculates every number shown at checkout
   PriceBreakdown price = orderController.previewOnlineOrder(
-    buildOrderItems(),
+    checkoutView->getCartLines(),
+    customerController.getMenuItems(),
     checkoutView->getRequestedLoyaltyPoints(),
     checkoutView->getRequestedAccountCreditCents());
 
@@ -147,7 +150,8 @@ void CustomerWorkspace::refreshCheckoutPreview() {
 
 void CustomerWorkspace::handlePlaceOrder() {
   OrderPlacementResult result = orderController.placeOnlineOrder(
-    buildOrderItems(),
+    checkoutView->getCartLines(),
+    customerController.getMenuItems(),
     checkoutView->getRequestedLoyaltyPoints(),
     checkoutView->getRequestedAccountCreditCents());
 
@@ -194,27 +198,4 @@ void CustomerWorkspace::updateCartTabTitle() {
   } else {
     ui->tabWidget->setTabText(cartIndex, tr("Cart / Checkout"));
   }
-}
-
-std::vector<OrderItem> CustomerWorkspace::buildOrderItems() const {
-  std::vector<OrderItem> items;
-
-  for (const std::pair<int, int>& line : checkoutView->getCartLines()) {
-    std::shared_ptr<MenuItem> menuItem = findMenuItem(line.first);
-
-    // only build items from real catalogue entries
-    if (menuItem != nullptr && line.second > 0)
-      items.push_back(OrderItem(menuItem, line.second));
-  }
-
-  return items;
-}
-
-std::shared_ptr<MenuItem> CustomerWorkspace::findMenuItem(int menuItemId) const {
-  for (const std::shared_ptr<MenuItem>& item : customerController.getMenuItems()) {
-    if (item != nullptr && item->getId() == menuItemId)
-      return item;
-  }
-
-  return nullptr;
 }

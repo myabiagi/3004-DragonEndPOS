@@ -28,6 +28,7 @@ public:
   // retrieve the cafe menu
   const std::vector<std::shared_ptr<MenuItem>>& getMenuItems() const;
   std::vector<std::shared_ptr<MenuItem>> getMenuItemsByCategory(MenuCategory category) const;
+  std::shared_ptr<MenuItem> findMenuItem(int menuItemId) const;
 
   // retrieve the customer's current and historical orders
   std::shared_ptr<Order> getCurrentOrder() const;

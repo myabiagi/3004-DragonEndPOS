@@ -4,13 +4,8 @@
 #include <QWidget>
 #include <QString>
 
-#include <memory>
-#include <vector>
-
 class CustomerController;
 class OrderController;
-class MenuItem;
-class OrderItem;
 
 class MenuView;
 class CheckoutView;
@@ -55,10 +50,6 @@ private:
   void loadMenu();
   void refreshCustomerData();
   void updateCartTabTitle();
-
-  // convert cart entries into order items for the controller
-  std::vector<OrderItem> buildOrderItems() const;
-  std::shared_ptr<MenuItem> findMenuItem(int menuItemId) const;
 
   Ui::CustomerWorkspace* ui;
   CustomerController& customerController;

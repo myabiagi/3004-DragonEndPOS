@@ -11,8 +11,7 @@ class MenuCatalog {
 public:
   MenuCatalog();
 
-  // save price changes here before changing the model; without a data store
-  // the catalogue works in memory only
+  // attach the shared data store after loading the saved menu
   void setDataStore(DataStore* store);
 
   // add a menu item if its id is unique

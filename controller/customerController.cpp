@@ -5,13 +5,7 @@ CustomerController::CustomerController(SessionController& sessionController, Men
 }
 
 std::shared_ptr<Customer> CustomerController::getCurrentCustomer() const {
-  std::shared_ptr<User> currentUser = sessionController.getCurrentUser();
-
-  if (currentUser == nullptr)
-    return nullptr;
-
-  // check whether the active user is a customer
-  return std::dynamic_pointer_cast<Customer>(currentUser);
+  return sessionController.getCurrentCustomer();
 }
 
 const std::vector<std::shared_ptr<MenuItem>>& CustomerController::getMenuItems() const {
@@ -20,6 +14,10 @@ const std::vector<std::shared_ptr<MenuItem>>& CustomerController::getMenuItems()
 
 std::vector<std::shared_ptr<MenuItem>> CustomerController::getMenuItemsByCategory(MenuCategory category) const {
   return menuCatalog.getItemsByCategory(category);
+}
+
+std::shared_ptr<MenuItem> CustomerController::findMenuItem(int menuItemId) const {
+  return menuCatalog.findById(menuItemId);
 }
 
 std::shared_ptr<Order> CustomerController::getCurrentOrder() const {

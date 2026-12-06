@@ -18,11 +18,11 @@ bool SessionController::login(const QString& usernameOrId) { // clear any previo
 }
 
 bool SessionController::updateCustomerEmail(const QString& email) {
-    return userDirectory.updateEmail(std::dynamic_pointer_cast<Customer>(currentUser), email);
+    return userDirectory.updateEmail(getCurrentCustomer(), email);
 }
 
 bool SessionController::updateCustomerHomeAddress(const QString& homeAddress) {
-    return userDirectory.updateHomeAddress(std::dynamic_pointer_cast<Customer>(currentUser), homeAddress);
+    return userDirectory.updateHomeAddress(getCurrentCustomer(), homeAddress);
 }
 
 void SessionController::logout() { // this ends the session but does not delete the user from the directory
@@ -35,6 +35,10 @@ bool SessionController::hasActiveUser() const {
 
 std::shared_ptr<User> SessionController::getCurrentUser() const {
     return currentUser;
+}
+
+std::shared_ptr<Customer> SessionController::getCurrentCustomer() const {
+    return std::dynamic_pointer_cast<Customer>(currentUser);
 }
 
 bool SessionController::getCurrentUserRole(UserRole& role) const {

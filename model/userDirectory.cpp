@@ -71,7 +71,7 @@ bool UserDirectory::saveContact(const std::shared_ptr<Customer>& customer, const
   if (findByUsernameOrId(customer->getUsername()) != customer)
     return false;
 
-  return dataStore == nullptr || dataStore->saveCustomerContact(*customer, email, homeAddress);
+  return dataStore != nullptr && dataStore->saveCustomerContact(*customer, email, homeAddress);
 }
 
 bool UserDirectory::updateEmail(const std::shared_ptr<Customer>& customer, const QString& email) {
