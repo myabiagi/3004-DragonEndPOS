@@ -9,6 +9,10 @@
 #include "dashboardView.h"
 #include "viewFormatting.h"
 
+#include <QApplication>
+#include <QTabBar>
+#include <QTimer>
+
 CustomerWorkspace::CustomerWorkspace(CustomerController& customerController, OrderController& orderController, QWidget* parent)
   : QWidget(parent),
     ui(new Ui::CustomerWorkspace),
@@ -39,6 +43,8 @@ CustomerWorkspace::CustomerWorkspace(CustomerController& customerController, Ord
       this, &CustomerWorkspace::handleEmailUpdate);
   connect(dashboardView, &DashboardView::updateHomeAddressRequested,
       this, &CustomerWorkspace::handleHomeAddressUpdate);
+  connect(dashboardView, &DashboardView::cancelOrderRequested,
+      this, &CustomerWorkspace::handleCancelOrder);
 }
 
 CustomerWorkspace::~CustomerWorkspace() {
@@ -70,12 +76,23 @@ void CustomerWorkspace::on_logoutButton_clicked() {
 void CustomerWorkspace::on_tabWidget_currentChanged(int) {
   // remove temporary notifications when changing tabs
   dashboardView->showProfileMessage(QString(), false);
+  dashboardView->showOrderMessage(QString(), false);
   checkoutView->showMessage(QString(), false);
   menuView->clearStatusMessage();
 
   // dashboard and balances always show the latest in-memory data
   refreshCustomerData();
   refreshCheckoutPreview();
+
+  // keep focus on the tab rather than automatically editing contact information
+  if (ui->tabWidget->currentWidget() == dashboardView) {
+    ui->tabWidget->tabBar()->setFocus(Qt::OtherFocusReason);
+    QTimer::singleShot(0, this, [this]() {
+      if (ui->tabWidget->currentWidget() == dashboardView &&
+          dashboardView->isAncestorOf(QApplication::focusWidget()))
+        ui->tabWidget->tabBar()->setFocus(Qt::OtherFocusReason);
+    });
+  }
 }
 
 void CustomerWorkspace::loadMenu() {
@@ -101,8 +118,7 @@ void CustomerWorkspace::refreshCustomerData() {
 
   ui->welcomeLabel->setText(tr("Welcome, %1").arg(customer->getName()));
 
-  checkoutView->setAvailableBalances(customer->getLoyaltyPoints(),
-                   customer->getAccountCreditCents());
+  checkoutView->setAvailableBalances(customer->getLoyaltyPoints(), customer->getAccountCreditCents());
 
   dashboardView->showCustomer(customer);
   dashboardView->showCurrentOrder(customerController.getCurrentOrder());
@@ -148,6 +164,13 @@ void CustomerWorkspace::handlePlaceOrder() {
              .arg(result.order->getOrderNumber())
              .arg(ViewFormatting::money(result.order->getAmountChargedCents()));
   checkoutView->showMessage(message, false);
+}
+
+void CustomerWorkspace::handleCancelOrder() {
+  OrderCancellationResult result = orderController.cancelCurrentOnlineOrder();
+  refreshCustomerData();
+  refreshCheckoutPreview();
+  dashboardView->showOrderMessage(result.message, !result.success);
 }
 
 void CustomerWorkspace::handleEmailUpdate(const QString& email) {

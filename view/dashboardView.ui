@@ -179,6 +179,18 @@
           </property>
          </widget>
         </item>
+        <item>
+         <widget class="QPushButton" name="cancelOrderButton">
+          <property name="enabled"><bool>false</bool></property>
+          <property name="text"><string>Cancel Order</string></property>
+         </widget>
+        </item>
+        <item>
+         <widget class="QLabel" name="orderMessageLabel">
+          <property name="text"><string/></property>
+          <property name="wordWrap"><bool>true</bool></property>
+         </widget>
+        </item>
        </layout>
       </widget>
      </item>
@@ -250,6 +262,12 @@
          <property name="text">
           <string>Status</string>
          </property>
+        </column>
+        <column>
+         <property name="text"><string>Cancelled / Picked Up</string></property>
+        </column>
+        <column>
+         <property name="text"><string>Credit Received</string></property>
         </column>
        </widget>
       </item>

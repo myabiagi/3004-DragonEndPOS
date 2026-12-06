@@ -81,8 +81,7 @@ void OrderDetailsView::showOrder(const std::shared_ptr<Order>& order, bool canCo
 }
 
 void OrderDetailsView::showMessage(const QString& message, bool isError) {
-  ui->messageLabel->setStyleSheet(isError ? QStringLiteral("color: #c62828;")
-                      : QStringLiteral("color: #2e7d32;"));
+  ui->messageLabel->setStyleSheet(isError ? QStringLiteral("color: #c62828;") : QStringLiteral("color: #2e7d32;"));
   ui->messageLabel->setText(message);
 }
 

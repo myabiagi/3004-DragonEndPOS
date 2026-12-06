@@ -8,11 +8,15 @@ class ApplicationController;
 class CustomerController;
 class OrderController;
 class KitchenController;
+class CashierController;
+class ManagerController;
 
 class LoginView;
 class CustomerWorkspace;
 class KitchenWorkspace;
-class StaffWorkspace;
+class AdminWorkspace;
+class CashierWorkspace;
+class ManagerWorkspace;
 
 QT_BEGIN_NAMESPACE
 namespace Ui {
@@ -27,12 +31,13 @@ class MainWindow : public QMainWindow {
 public:
   // use the existing controllers to coordinate navigation and workspaces
   MainWindow(ApplicationController& applicationController, CustomerController& customerController,
-             OrderController& orderController, KitchenController& kitchenController, QWidget* parent = nullptr);
+             OrderController& orderController, KitchenController& kitchenController,
+             CashierController& cashierController, ManagerController& managerController, QWidget* parent = nullptr);
   ~MainWindow();
 
 private slots:
   // respond to login and logout requests from the views
-  void handleLoginRequested(const QString& nameOrUsername);
+  void handleLoginRequested(const QString& usernameOrId);
   void handleLogoutRequested();
 
 private:
@@ -48,7 +53,9 @@ private:
   LoginView* loginView;
   CustomerWorkspace* customerWorkspace;
   KitchenWorkspace* kitchenWorkspace;
-  StaffWorkspace* staffWorkspace;
+  AdminWorkspace* adminWorkspace;
+  CashierWorkspace* cashierWorkspace;
+  ManagerWorkspace* managerWorkspace;
 };
 
 #endif

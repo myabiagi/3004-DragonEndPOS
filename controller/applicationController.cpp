@@ -1,8 +1,7 @@
 #include "applicationController.h"
 
 ApplicationController::ApplicationController(SessionController& sessionController)
-    : sessionController(sessionController),
-      currentWorkspace(WorkspaceType::Login) {
+    : sessionController(sessionController), currentWorkspace(WorkspaceType::Login) {
 }
 
 bool ApplicationController::loginAndSelectWorkspace(const QString& usernameOrId) {
@@ -51,9 +50,11 @@ WorkspaceType ApplicationController::workspaceForRole(UserRole role) const {
     case UserRole::KitchenStaff:
         return WorkspaceType::Kitchen;
     case UserRole::Cashier:
+        return WorkspaceType::Cashier;
     case UserRole::Manager:
+        return WorkspaceType::Manager;
     case UserRole::Administrator:
-        return WorkspaceType::Staff;
+        return WorkspaceType::Admin;
     }
 
     return WorkspaceType::Login;

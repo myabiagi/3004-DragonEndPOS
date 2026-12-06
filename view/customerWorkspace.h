@@ -47,6 +47,7 @@ private slots:
   void handleAddToCart(int menuItemId, int quantity);
   void refreshCheckoutPreview();
   void handlePlaceOrder();
+  void handleCancelOrder();
   void handleEmailUpdate(const QString& email);
   void handleHomeAddressUpdate(const QString& homeAddress);
 

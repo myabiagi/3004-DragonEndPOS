@@ -14,7 +14,7 @@ namespace {
     ItemColumn = 0,
     QuantityColumn,
     UnitPriceColumn,
-    LineTotalColumn
+    ItemTotalColumn
   };
   const int UnitPriceCentsRole = Qt::UserRole;
 }
@@ -63,7 +63,7 @@ void CheckoutView::addItem(const std::shared_ptr<MenuItem>& item, int quantity) 
   ui->cartTable->setItem(row, ItemColumn, new QTableWidgetItem(item->getName()));
   ui->cartTable->setItem(row, QuantityColumn, new QTableWidgetItem());
   ui->cartTable->setItem(row, UnitPriceColumn, unitPriceCell);
-  ui->cartTable->setItem(row, LineTotalColumn, new QTableWidgetItem());
+  ui->cartTable->setItem(row, ItemTotalColumn, new QTableWidgetItem());
   updateRow(row);
 
   emit checkoutChanged();
@@ -74,7 +74,7 @@ void CheckoutView::updateRow(int row) {
   const int unitPrice = ui->cartTable->item(row, UnitPriceColumn)->data(UnitPriceCentsRole).toInt();
 
   ui->cartTable->item(row, QuantityColumn)->setText(QString::number(quantity));
-  ui->cartTable->item(row, LineTotalColumn)->setText(ViewFormatting::money(static_cast<qint64>(unitPrice) * quantity));
+  ui->cartTable->item(row, ItemTotalColumn)->setText(ViewFormatting::money(static_cast<qint64>(unitPrice) * quantity));
 }
 
 std::vector<std::pair<int, int>> CheckoutView::getCartLines() const {
@@ -160,8 +160,7 @@ void CheckoutView::showPriceBreakdown(const PriceBreakdown& price) {
 }
 
 void CheckoutView::showMessage(const QString& message, bool isError) {
-  ui->messageLabel->setStyleSheet(isError ? QStringLiteral("color: #c62828;")
-                      : QStringLiteral("color: #2e7d32;"));
+  ui->messageLabel->setStyleSheet(isError ? QStringLiteral("color: #c62828;") : QStringLiteral("color: #2e7d32;"));
   ui->messageLabel->setText(message);
 }
 
@@ -196,8 +195,13 @@ void CheckoutView::on_removeItemButton_clicked() {
     return;
   }
 
-  cartLines.erase(cartLines.begin() + row);
-  ui->cartTable->removeRow(row);
+  if (cartLines[static_cast<std::size_t>(row)].second > 1) {
+    --cartLines[static_cast<std::size_t>(row)].second;
+    updateRow(row);
+  } else {
+    cartLines.erase(cartLines.begin() + row);
+    ui->cartTable->removeRow(row);
+  }
   ui->messageLabel->clear();
 
   emit checkoutChanged();

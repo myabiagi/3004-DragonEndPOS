@@ -58,7 +58,7 @@
      </column>
      <column>
       <property name="text">
-       <string>Line Total</string>
+       <string>Item Total</string>
       </property>
      </column>
     </widget>
@@ -309,7 +309,7 @@
     </layout>
    </item>
    <item>
-    <layout class="QHBoxLayout" name="placeOrderLayout">
+    <layout class="QVBoxLayout" name="placeOrderLayout">
      <item>
       <widget class="QLabel" name="messageLabel">
        <property name="text">
