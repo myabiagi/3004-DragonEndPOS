@@ -64,6 +64,7 @@ private:
   // each entry stores a menu item id and quantity
   std::vector<std::pair<int, int>> cartLines;
   int availableLoyaltyPoints = 0;
+  int availableAccountCreditCents = 0;
 };
 
 #endif

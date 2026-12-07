@@ -101,8 +101,9 @@ void CheckoutView::setAvailableBalances(int loyaltyPoints, int accountCreditCent
   // limit requests to the available balances
   // the pricing model still validates the final redemption
   availableLoyaltyPoints = qMax(0, loyaltyPoints);
+  availableAccountCreditCents = qMax(0, accountCreditCents);
   ui->pointsSpinBox->setMaximum(availableLoyaltyPoints);
-  ui->creditSpinBox->setMaximum(qMax(0, accountCreditCents) / 100.0);
+  ui->creditSpinBox->setMaximum(availableAccountCreditCents / 100.0);
 
   ui->availablePointsLabel->setText(tr("Available: %1 %2")
     .arg(loyaltyPoints)
@@ -127,6 +128,21 @@ void CheckoutView::showPriceBreakdown(const PriceBreakdown& price) {
 
   // refresh the price if the new limit reduced the entered points
   if (ui->pointsSpinBox->value() != previousPoints) {
+    emit checkoutChanged();
+    return;
+  }
+
+  // limit account credit to the remaining total and the available balance
+  const int remainingAfterPoints = qMax(0, price.totalCents - price.loyaltyValueCents);
+  const int maximumCredit = qMin(availableAccountCreditCents, remainingAfterPoints);
+  const int previousCredit = getRequestedAccountCreditCents();
+  {
+    QSignalBlocker blocker(ui->creditSpinBox);
+    ui->creditSpinBox->setMaximum(maximumCredit / 100.0);
+  }
+
+  // refresh the price if the new limit reduced the entered credit
+  if (getRequestedAccountCreditCents() != previousCredit) {
     emit checkoutChanged();
     return;
   }
